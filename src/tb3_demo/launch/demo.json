@@ -47,7 +47,7 @@
         "--config-path",
         "/hakoniwa_ws/src/hakoniwa-mujoco-robots/config/tb3-pdudef-compact.json",
         "--pattern",
-        "figure8",
+        "square",
         "--loops",
         "${TB3_LOOPS:-3}",
         "--linear-axis",
@@ -55,7 +55,9 @@
         "--yaw-axis",
         "0.75",
         "--forward-sec",
-        "5",
+        "3",
+        "--turn-sec",
+        "1.8",
         "--hold-sec",
         "3"
       ]

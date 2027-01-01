@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Start the TurtleBot3 demo, or check that it works.
 
-run     drive a figure of eight, then stop. Ctrl+C stops it earlier.
+run     drive in squares, then stop. Ctrl+C stops it earlier.
 manual  wait for joy.py in another terminal to drive. Ctrl+C stops it.
 check   drive once, and compare the robot and the obstacles in MuJoCo with
         those in Godot. With --manual, drive with a simulated keyboard and

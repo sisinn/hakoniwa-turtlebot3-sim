@@ -26,7 +26,7 @@ flowchart LR
 | `godot/lidar.gd` | LiDARの点を描く。点は、障害物の陰になっても見える |
 | `godot/camera.gd` | ロボットを後ろから追う |
 
-障害物の配置は、`hakoniwa-mujoco-robots` の `turtlebot3_burger_world.xml` と同じ15個である。自動走行で3周しても、ぶつからない。
+障害物の配置は、はじめは `hakoniwa-mujoco-robots` の `turtlebot3_burger_world.xml` と同じ15個だった。その後、Nav2の例と同じ `tb3_sandbox` に替えた（[05](05_robot-and-world.md)）。上の画像と3章の結果は、替える前のものである。
 
 ---
 

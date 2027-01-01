@@ -1,53 +1,70 @@
-# 05. Nav2側との車体とワールドの違いと、入れ替えの手順
+# 05. Nav2側との車体とワールドの違いと、揃える手順
 
 段階4でROS 2とつなぐ前に、`ros2-devenv-turtlebot3-nav2`（以下、Nav2側）とこのリポジトリ（以下、箱庭側）の車体とワールドの違いを調べ、揃える手順をまとめる。
 
 - 時期：2027年1月
-- 状態：3章の手順は、このリポジトリと `hakoniwa_ws` の写しで最後まで試した。**このリポジトリにはまだ適用していない**
+- 状態：3章の手順を、このリポジトリに適用した。本文の「箱庭側」のワールドは、適用する前のものである
+- 調べた版：Nav2側は `54fa582`、その定義を置く [model-definition-turtlebot3-nav2](https://github.com/sisinn/model-definition-turtlebot3-nav2)（以下、定義リポジトリ）は `0.0.4`
 
 ---
 
 ## 1. 結論
 
-**箱庭側を、Nav2側に合わせる。** 車体をBurgerからWaffleに、ワールドを `tb3_sandbox`（壁で囲まれた、柱9本の広場）に替える。
+**車体はBurgerのまま変えない。箱庭側のワールドだけを `tb3_sandbox`（壁で囲まれた、柱9本の広場）に替え、Nav2側はBurgerを指定して起動する。**
 
-| | 箱庭側をNav2側に合わせる | Nav2側を箱庭側に合わせる |
-|---|---|---|
-| 車体 | 箱庭に、Waffle用のシミュレータとモデルがある | 使っているパッケージ（`nav2_minimal_tb3_sim`）に、Burgerがない。モデル、起動ファイル、Nav2の設定を作る |
-| ワールド | 箱と円柱だけで、同じ形を作れる | Gazebo用のワールドを作る |
-| 地図 | Nav2の地図をそのまま使える | 作り直す |
-| `navigate.py` の目的地 | そのまま使える | 決め直す |
+```bash
+# Nav2側。ワールドは、標準の tb3_sandbox のまま
+ros2 launch tb3_operation nav2_launch.py body_model:=tb3_burger sensor_model:=tb3_burger_kit
+```
+
+はじめは、箱庭側をWaffleに替える結論だった。Nav2側にBurgerがなかったためである。その後、Nav2側が次のように変わり、理由がなくなった。
+
+| Nav2側で変わったこと | 影響 |
+|---|---|
+| ワールド、車体、センサーを、起動の引数で選べる | Nav2側は、引数だけで箱庭側に合わせられる |
+| Burgerが加わり、`tb3_sandbox` を地図ありとSLAMで1回ずつ完走している（Nav2側の記録） | Burger用のNav2の設定を作らなくてよい |
+| 車体とセンサーを、TurtleBot3の公式のURDFの値に揃えた | 箱庭のモデルと、寸法も質量も同じになった（2章） |
+
+**比べた案**
+
+| 案 | 箱庭側の作業 | Nav2側の作業 | 判断 |
+|---|---|---|---|
+| **Burger、`tb3_sandbox`** | ワールド、コース、カメラの設定 | なし | **採用** |
+| Waffle、`tb3_sandbox` | 上に加えて、シミュレータの入れ替えと、Godot用の車体の作成 | なし | カメラを使うときに考える（5章） |
+| Burger、今の箱庭のワールド | なし | ワールドと地図を作る | 壁がなく、柱もまばらなので、位置の推定に向かない |
+| `depot`（倉庫） | 建物の形を取り込む。`world.gd` は、箱と円柱しか描けない | なし | 手間が大きい |
 
 ---
 
 ## 2. 違い
 
-### 車体
+### 車体：同じ
 
-| 項目 | Nav2側：Waffle | 箱庭側：Burger | 入れ替え後：箱庭のWaffle |
-|---|---|---|---|
-| 左右の車輪の間隔 | 0.287m | 0.160m | 0.288m |
-| 車輪の半径 | 0.033m | 0.033m | 0.033m |
-| 本体の箱（長さ×幅×高さ） | 0.265×0.265×0.089m | 0.140×0.140×0.143m | 0.266×0.266×0.094m |
-| LiDARの位置（車軸の中心から、床からの高さ） | 後ろ0.064m、0.15m | 後ろ0.032m、0.182m | 後ろ0.064m、0.132m |
-| 後ろのキャスター | 2個（球） | 1個（箱） | 2個（箱） |
-| カメラ | あり | なし | 形だけ |
-| 本体の質量 | 1.0kg | 0.83kg | 1.37kg |
+Nav2側の起動ファイルが作るURDFと、箱庭のMuJoCoのモデルを、部品ごとに比べた。**BurgerもWaffleも、部品の位置と向き、質量、衝突判定の形がすべて一致した**（位置の差は0.001mm未満）。Waffleのカメラの内側の座標系だけは、向きが違う。
 
-- Nav2側の値は、Gazeboが読む `gz_waffle.sdf.xacro` のものである。座標変換に使う `turtlebot3_waffle.urdf` では、LiDARの高さが0.132mで、箱庭のWaffleと同じになる。
-- Nav2の設定にある機体の半径（0.22m）は、Waffleの大きさに合っている。Burgerには大きすぎる。
+| 項目 | Burger（両方とも） | Waffle（両方とも） |
+|---|---|---|
+| 左右の車輪の間隔 | 0.160m | 0.288m |
+| 車輪の半径 | 0.033m | 0.033m |
+| 本体の箱（長さ×幅×高さ） | 0.140×0.140×0.143m | 0.266×0.266×0.094m |
+| LiDARの位置（車軸の中心から、床からの高さ） | 後ろ0.032m、0.182m | 後ろ0.064m、0.132m |
+| 本体の質量 | 0.83kg | 1.37kg |
+| カメラ | なし | Nav2側は映像と点群が出る。箱庭側は形だけ |
 
-### 動きとセンサー
+### 動きとセンサー（Burger）
 
 | 項目 | Nav2側 | 箱庭側 |
 |---|---|---|
-| 最大の速度、旋回 | 0.46m/s、1.9rad/s（Nav2の指令は、0.5m/sまで） | 標準は0.22m/s、1.2rad/s。環境変数で変えられる |
+| 最大の速度 | 0.22m/s | 0.22m/s |
+| 最大の旋回 | 2.84rad/s（Nav2の指令は、2.0rad/sまで） | 標準は1.2rad/s |
 | 最大の加速度、旋回の加速度 | 1.0m/s²、2.0rad/s² | 標準は0.1m/s²、0.5rad/s² |
-| LiDARの範囲 | 20mまで | 0.16〜8m |
-| LiDARの誤差（標準偏差） | 1cm | 0.3m未満は1cm、6mまでは距離の3% |
+| LiDARの範囲 | 0.12〜20m | 0.16〜8m |
+| LiDARの誤差（標準偏差） | 1cm | 0.3m未満は1cm、6mまでは距離の3%、その先は5% |
 | LiDARの本数、回数 | 360本、毎秒5回 | 同じ |
+| オドメトリの回数 | 毎秒30回 | 毎秒50回 |
+| IMUの回数、誤差 | 毎秒200回、あり | 毎秒100回、なし |
 
-Burgerのシミュレータも、Waffleのシミュレータも、速度と加速度の標準の値は同じである。
+箱庭側の速度と加速度の上限は、環境変数で変えられる（5章）。
 
 ### ワールド
 
@@ -62,134 +79,63 @@ Nav2側の壁と六角柱はメッシュだが、正六角形なので、箱を�
 
 ---
 
-## 3. 入れ替えの手順
+## 3. 揃える手順
 
-ファイルの場所は、`src/tb3_demo/` から書く。公式の部品は `hakoniwa_ws/src/` にある。
-
-### 3.1 ワールド
-
-`config/world.xml` を変える。Godotも同じファイルを読むので、ほかに直すところはない。
-
-1. 障害物の `<geom>` を、付録のものにすべて置き換える。`ground` は残す。
-2. ロボットの開始位置を、`<body name="robot" pos="-2 -0.5 0.02">` にする。
-
-### 3.2 車体（MuJoCo）
-
-| ファイル | 変えること |
-|---|---|
-| `hako-build`（`build_sim`） | `tb3_sim_burger` を `tb3_sim_waffle` に、`turtlebot3_burger` を `turtlebot3_waffle` に変える（全部） |
-| `config/world.xml` | `<model>` の `file` にある `turtlebot3_burger`（2か所）を `turtlebot3_waffle` に変える。`name` と、`<attach>` の `model` も合わせる |
-| `config/burger.json` | `waffle.json` に名前を変え、`name` と `description` を直す |
-| `launch/demo.json` | `command` を `tb3_sim_waffle` に、`burger.json` を `waffle.json` に変える |
-| `config/teleop.json` | `linear` の0.22（2か所）を、Waffleの上限の0.26に変える |
-
-**シミュレータも必ず `tb3_sim_waffle` に替える。** 車輪の間隔が、プログラムに入っているためである。`tb3_sim_burger` のまま動かしても、`check` は全項目が合格になるが、旋回は指令の約56%の速さになる。
-
-### 3.3 車体（Godot）
-
-`hakoniwa-mbody-registry` にあるWaffleの表示用の部品は、衝突判定用の箱と円柱だけである。そのまま使うと、ロボットが箱に見える。本体だけは、`waffle_base.stl` から作る。
-
-**1. 本体の部品を作る。** PCで、次を `make_body.py` に保存して実行する。作った `base_link.glb` は約6MBになる。
-
-```python
-import sys
-import trimesh
-
-source, output = sys.argv[1:]
-mesh = trimesh.load(source)
-mesh.merge_vertices()
-mesh.apply_scale(0.001)
-mesh.apply_translation((-0.064, 0, 0))  # As in turtlebot3_waffle.urdf
-mesh.visual = trimesh.visual.TextureVisuals(
-    material=trimesh.visual.material.PBRMaterial(
-        baseColorFactor=[64, 64, 64, 255], roughnessFactor=0.8, metallicFactor=0.0))
-scene = trimesh.Scene(base_frame='world')
-scene.graph.update(frame_from='world', frame_to='base_link')
-# The scene of step 2 looks for this name
-scene.add_geometry(mesh, node_name='base_link_visual_0', geom_name='base_link_visual_0',
-                   parent_node_name='base_link')
-scene.export(output)
-```
-
-```bash
-uv run --no-project --with trimesh --with numpy --with scipy python make_body.py \
-  ../hakoniwa_ws/src/turtlebot3/turtlebot3_description/meshes/bases/waffle_base.stl base_link.glb
-```
-
-**2. 場面を作る。** `bodies/turtlebot3_waffle/config/viewer.recipe.yaml` を別の場所に写し、`mjcf` を絶対パスに変え、`fixed_bodies` に次の3つを加える。元のままだと、カメラとキャスターが車体の中心に置かれる。
-
-```yaml
-  - caster_back_right_link
-  - caster_back_left_link
-  - camera_link
-```
-
-次を実行する。`<registry>` は `hakoniwa-mbody-registry` の場所である。
-
-```bash
-uv run --no-project --with pyyaml python <registry>/tools/hako_viewer_model_gen.py recipe.yaml -o model.json
-uv run --no-project --with pyyaml python <registry>/tools/hako_godot_scene_gen.py model.json -o waffle.tscn \
-  --scene-config <registry>/bodies/turtlebot3_waffle/config/godot_scene.yaml
-```
-
-**3. 置き換える。**
-
-- `waffle.tscn` を `godot/` に置き、`godot/main.tscn` の `res://assets/TurtleBot3.generated.tscn` を `res://waffle.tscn` に変える。
-- `hako-build`（`build_godot`）で、部品を `install/godot/assets/parts/` に次の順で写すようにする。`TurtleBot3.generated.tscn` は写さない。
-  1. `bodies/turtlebot3_waffle/generated/parts/` の全部
-  2. `bodies/turtlebot3/generated/parts/` の `wheel_left_link.glb`、`wheel_right_link.glb`、`base_scan.glb`（車輪とLiDARは、Burgerと同じ形である）
-  3. 手順1の `base_link.glb`。リポジトリに置き、そこから写す
-
-車輪の動きの設定（`robot_sync.profile.json`）は、BurgerとWaffleで同じなので、変えない。
-
-### 3.4 コースとカメラ
+変えるのは、`src/tb3_demo/` の3つのファイルだけである。イメージの作り直しも、`hako-build` も要らない。
 
 | ファイル | 変えること | 理由 |
 |---|---|---|
+| `config/world.xml` | 障害物の `<geom>` を、付録のものにすべて置き換える。`ground` は残す | Nav2側と同じワールドにする。Godotも、同じファイルを読む |
+| `config/world.xml` | ロボットの開始位置を、`<body name="robot" pos="-2 -0.5 0.02">` にする | Nav2側の `world.yaml` の `start` に合わせる |
 | `launch/demo.json` の `route` | `--pattern` を `square`、`--forward-sec` を `3` にし、`--turn-sec` `1.8` を加える | 今の8の字は、走るたびに位置がずれ、3周すると壁に当たる |
-| `godot/main.tscn` の `Camera3D` | `distance = 0.8`、`height = 1.2`、`ahead = 0.3` を加える | 壁（高さ0.97m）が、カメラの視界を塞ぐ |
+| `godot/main.tscn` の `Camera3D` | `distance = 0.8`、`height = 1.2`、`ahead = 0.3` を加える | 壁の高さは0.97mで、今のカメラ（ロボットの上0.75m）の視界を塞ぐ |
 
-### 3.5 反映と確認
-
-`hako-build` はイメージに入っているので、イメージから作り直す。
+次のコマンドで確かめる。
 
 ```bash
-docker compose build && docker compose up -d
-docker compose exec dev hako-build
 docker compose exec dev hako-env demo.py check --headless
 docker compose exec dev hako-env demo.py check --manual --headless
 ```
 
-元に戻すときは、変更したファイルをGitで戻し、同じコマンドを実行する。
+元に戻すときは、3つのファイルをGitで戻す。
 
 ---
 
 ## 4. 試した結果
 
-![左がMuJoCo、右がGodot。Waffleとtb3_sandbox](images/05_waffle-sandbox.png)
+![左がMuJoCo、右がGodot。Burgerとtb3_sandbox](images/05_burger-sandbox.png)
 
 | 項目 | 結果 |
 |---|---|
-| `check` | 合格。位置のずれは1mm未満。LiDARの点は、すべて障害物の表面に載った |
-| `check --manual` | 合格。最大の速度は0.26m/sになった |
-| 四角のコースを3周 | 壁や柱に当たらなかった。LiDARが測った最短の距離は0.30m |
-| 8の字のコースを3周 | 壁に当たる位置まで進んだ |
+| `check`（3章の変更をすべて入れた状態） | 合格。位置のずれは0.1mm以下。LiDARの点は、すべて障害物の表面に載った |
+| `check --manual` | 合格 |
+| 四角のコースを3周 | 壁や柱に当たらなかった。最も近い柱まで、ロボットの中心から0.35m（角からは約0.2m） |
+| 8の字のコースを3周 | **壁に当たった** |
+| 旋回の上限を1.9rad/s、2.0rad/s²に上げて、その場で旋回 | 車輪の速さから求めた旋回は1.89rad/sで、指令どおりだった。位置のずれは約5mm |
+| MuJoCoとGodotの画面を、両方GPUで表示する | 上の画像のとおり、ロボットが壁に隠れずに見えた。MuJoCoの視点は、マウスでロボットに寄せた |
+| 同じことを、CPUの描画で行う | シミュレーションが遅れ、四角に走らずに**柱に当たった**。コースが実際の時間で切り替わるためである |
 
-3.5のうち、イメージの作り直しは試していない。変えた `hako-build` をコンテナに渡して実行した。本体などの部品は、手で写した。
+箱庭側とNav2をつないだ走行は、試していない。
 
 ---
 
-## 5. 段階4に残る違い
+## 5. 段階4で扱うこと
 
-車体とワールドを揃えても、次の違いは残る。段階4で扱う。
-
-| 違い | 影響 |
+| 項目 | 内容 |
 |---|---|
-| 速度と加速度の上限 | Nav2は、箱庭の標準の上限より速い指令を出す。環境変数（`HAKO_TB3_MAX_*`）で、Gazebo側の値に合わせる必要がある |
-| LiDARのデータに、時刻と座標系の名前が入っていない | 中継で、時刻と `base_scan` を入れる必要がある |
-| オドメトリの原点 | Gazeboは開始位置が原点になる。箱庭はワールドの座標をそのまま出すので、開始位置は (-2.0, -0.5) になる。SLAMの地図の原点が変わり、`navigate.py --slam` の目的地とずれる可能性がある |
-| `navigate.py` の位置の確認 | Gazeboのコマンド（`gz model`）で実際の位置を調べている。箱庭から取る方法に変える必要がある |
+| Gazeboなしの起動 | `nav2_launch.py` は、必ずGazeboを起動する。Nav2側に、Gazeboを起動しない引数か、別の起動ファイルが要る。Gazeboが出していた `/clock` も、箱庭から出す |
+| TFの重なり | Nav2側の `robot_state_publisher` は、`base_scan` を `sensor_kit_base_link` の下に置く。箱庭の `tf` は、`base_link` の下に置く。両方を流すと、親が2つになる。箱庭からは `odom` → `base_footprint` だけを流す。位置は同じなので、残りはNav2側のものをそのまま使える |
+| 速度と加速度の上限 | `HAKO_TB3_MAX_YAW_RATE=2.84`、`HAKO_TB3_MAX_LINEAR_ACCELERATION=1.0`、`HAKO_TB3_MAX_YAW_ACCELERATION=2.0` にすると、Gazeboと同じになる（2.84rad/sでの旋回は、試していない） |
+| 小さい指令 | 箱庭は標準で、上限の10%未満の指令を0にする。`HAKO_TB3_COMMAND_DEADZONE=0` にする |
+| 指令の形 | Nav2は速度（`TwistStamped`）を送り、箱庭はJoypadの倒し具合を受け取る。中継で、速度を上限で割る |
+| LiDARのデータ | 時刻と座標系の名前が入っていない。中継で、時刻と `base_scan` を入れる |
+| オドメトリの原点 | Gazeboは開始位置が原点になる。箱庭はワールドの座標をそのまま出すので、(-2.0, -0.5) から始まる。SLAMの地図の原点が変わり、`navigate.py --slam` の目的地とずれる可能性がある |
+| `navigate.py` の位置の確認 | Gazeboのコマンド（`gz model`）で実際の位置を調べている。箱庭から取る方法に変える |
 | LiDARの誤差 | 箱庭の方が大きい。位置の推定に影響するかは、走らせて確かめる |
+
+**定義リポジトリを、箱庭側から直接読み込むことは、今はしない。** 中身はGazebo用で、`tb3_sandbox` の形もそこにはなく、`nav2_minimal_tb3_sim` を参照している。車体の値はすでに一致していて、写すのは開始位置だけである。ワールドを増やすときに、箱庭用の `world.xml` も定義リポジトリに置くかを考える。
+
+**Waffleに替えるのは、カメラの映像や点群をNav2で使うときである。** 箱庭側でカメラの映像を出す作業も要る。車体を替える手順は、この文書の前の版（`git show 5336706:doc/05_robot-and-world.md` の3.2と3.3）にある。
 
 ---
 

@@ -5,8 +5,8 @@
 物理計算はMuJoCo、3D表示はGodotが受け持ち、箱庭がデータの受け渡しと時刻の同期をする。
 すべてDocker（Ubuntu 26.04）上で動かす。ROS 2は使わない。
 
-- 決まったコース（8の字）の自動走行と、Joypadやキーボードでの手動の操作ができる
-- 障害物のある床を走り、LiDARの測った点をGodotに表示する
+- 決まったコース（四角）の自動走行と、Joypadやキーボードでの手動の操作ができる
+- Nav2の例と同じワールド（`tb3_sandbox`、壁で囲まれた柱のある広場）を走り、LiDARの測った点をGodotに表示する
 - 画面もGPUもない環境でも、動くことを確認できる
 - 箱庭の部品はソースからビルドするので、直しながら試せる
 
@@ -70,7 +70,8 @@ Godotの画面では、カメラがロボットを後ろから追う。ピンク
 
 `check` は、コースを1周して、ロボットと障害物の位置がMuJoCoとGodotで合っているかなどを判定する。すべて `OK` なら、終了コードは0になる。
 
-- **GPUがないときは、`--mujoco-viewer` を付けない。** シミュレーションが実時間より遅くなる。
+- **GPUがないときは、`--mujoco-viewer` を付けない。** シミュレーションが実時間より遅くなる。自動走行は実際の時間でコースを切り替えるので、四角に走らず、柱に当たる。
+- MuJoCoの画面は、はじめは広場の中央を映し、ロボットが見えない。ホイールで引き、中ボタンのドラッグで動かす。
 - 画面に `Authorization required` などのエラーが出るときは、PC側で `xhost +si:localuser:$USER` を実行する。
 - GPUを使っているかは、`docker compose exec dev glxinfo -B` で分かる。`renderer` が `llvmpipe` ならCPUで描画している。
 - うまく動かないときは、`hakoniwa_ws/log/` の `mujoco`、`godot`、`route`、`drive` の `.out` と `.err` を見る。
@@ -143,4 +144,4 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 - [doc/02_environment.md](doc/02_environment.md)：Docker環境の設計と、確認した範囲
 - [doc/03_manual-operation.md](doc/03_manual-operation.md)：手動操作の構成と、確認した範囲
 - [doc/04_appearance.md](doc/04_appearance.md)：障害物、カメラ、LiDARの表示の構成と、確認した範囲
-- [doc/05_robot-and-world.md](doc/05_robot-and-world.md)：Nav2側との車体とワールドの違いと、入れ替えの手順（未適用）
+- [doc/05_robot-and-world.md](doc/05_robot-and-world.md)：Nav2側との車体とワールドの違いと、揃えた手順
