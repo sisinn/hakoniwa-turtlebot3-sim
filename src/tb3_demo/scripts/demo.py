@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from check_world import check_world
+import timing
 from teleop import simulator_env
 
 LAUNCH = Path(__file__).resolve().parents[1] / 'launch' / 'demo.json'
@@ -26,10 +27,12 @@ LOG = Path('/hakoniwa_ws/log')
 NUMBER = r'(-?[\d.]+(?:e-?\d+)?)'
 MIN_DISTANCE = 0.05  # m, between the start and the farthest position
 MAX_ERROR = 0.01  # m, between MuJoCo and Godot after the stop
+MAX_TIME_ERROR = 0.6  # s, besides max_delay_ms. The simulator logs every 0.5 s.
 
 
 def start(args, controller, loops=1):
     """Start the launcher with one of the two controllers, route or drive."""
+    timing.load()  # Ends here if the settings cannot work
     launch = json.loads(LAUNCH.read_text())
     others = {'route', 'drive'} - {controller}
     launch['assets'] = [a for a in launch['assets'] if a['name'] not in others]
@@ -57,7 +60,7 @@ def wait(process):
 
 
 def clear_logs():
-    for name in ('mujoco', 'godot', 'route', 'drive'):
+    for name in ('conductor', 'mujoco', 'godot', 'route', 'drive'):
         for suffix in ('out', 'err'):
             (LOG / f'{name}.{suffix}').unlink(missing_ok=True)
 
@@ -68,7 +71,13 @@ def find(name, pattern):
         text = (LOG / f'{name}.out').read_text(errors='replace')
     except FileNotFoundError:
         return []
-    return [tuple(map(float, match)) for match in re.findall(pattern, text)]
+    return [tuple(map(float, match.groups())) for match in re.finditer(pattern, text)]
+
+
+def simulated_time():
+    """Return the time of the last log of the simulator, in seconds."""
+    steps = find('mujoco', r'step=(\d+) ')  # Of 1 ms
+    return steps[-1][0] / 1000 if steps else 0.0
 
 
 def mujoco_positions():
@@ -102,6 +111,16 @@ def check_route(args):
     positions = mujoco_positions()
     distance = max((math.dist(positions[0], p) for p in positions), default=0.0)
     yield 'robot moved', distance >= MIN_DISTANCE, f'{distance:.3f} m'
+    course, simulation = find('route', r'route: ([\d.]+) s finished'), simulated_time()
+    delay = timing.load()[0]
+    if course:
+        detail = f'course={course[0][0]:.1f} s simulation={simulation:.1f} s'
+        yield 'the course follows the simulated time', abs(course[0][0] - simulation) <= MAX_TIME_ERROR + delay / 1000, detail
+    else:
+        yield 'the course follows the simulated time', False, 'the course did not finish'
+    ahead = find('route', r'route: at most (\d+) ms ahead')
+    detail = f'{ahead[0][0]:.0f} ms, allowed {delay} ms' if ahead else 'not in the log'
+    yield 'the programs stay together in time', bool(ahead) and ahead[0][0] <= delay, detail
     yield from check_godot()
 
 

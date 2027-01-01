@@ -7,9 +7,11 @@
 [ext_resource type="Script" path="res://camera.gd" id="5_camera"]
 
 [node name="Main" type="Node3D"]
+process_mode = 3
 script = ExtResource("2_main")
 
 [node name="TurtleBot3" parent="." instance=ExtResource("1_tb3")]
+process_mode = 1
 
 [node name="RosToGodot" parent="TurtleBot3" index="3"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 0, 0, 0)

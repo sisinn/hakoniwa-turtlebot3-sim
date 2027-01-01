@@ -68,13 +68,15 @@ docker compose down                       # 終わったら片付ける
 
 Godotの画面では、カメラがロボットを後ろから追う。ピンクの点は、LiDARが測った位置である。
 
+自動走行と手動の操作は、箱庭の時刻に同期している。シミュレーションが実時間より遅いときは、全体がゆっくり動くだけで、コースは変わらない。
+
 `check` は、コースを1周して、ロボットと障害物の位置がMuJoCoとGodotで合っているかなどを判定する。すべて `OK` なら、終了コードは0になる。
 
-- **GPUがないときは、`--mujoco-viewer` を付けない。** シミュレーションが実時間より遅くなる。自動走行は実際の時間でコースを切り替えるので、四角に走らず、柱に当たる。
+- **GPUがないときは、`--mujoco-viewer` を付けない。** シミュレーションが実時間より遅くなる。
 - MuJoCoの画面は、はじめは広場の中央を映し、ロボットが見えない。ホイールで引き、中ボタンのドラッグで動かす。
 - 画面に `Authorization required` などのエラーが出るときは、PC側で `xhost +si:localuser:$USER` を実行する。
 - GPUを使っているかは、`docker compose exec dev glxinfo -B` で分かる。`renderer` が `llvmpipe` ならCPUで描画している。
-- うまく動かないときは、`hakoniwa_ws/log/` の `mujoco`、`godot`、`route`、`drive` の `.out` と `.err` を見る。
+- うまく動かないときは、`hakoniwa_ws/log/` の `conductor`、`mujoco`、`godot`、`route`、`drive` の `.out` と `.err` を見る。
 
 ## 手動で操作する
 
@@ -126,6 +128,7 @@ docker compose exec dev hako-env demo.py check --manual --headless
 | カメラの距離、点の大きさなどのGodotの画面 | `src/tb3_demo/godot/` | なし |
 | ロボットの部品とセンサーの選択 | `src/tb3_demo/config/burger.json` | なし |
 | 起動するプログラム | `src/tb3_demo/launch/demo.json` | なし |
+| プログラムの間で許す時刻の差と、制御とGodotの刻み | `src/tb3_demo/config/time.json`（[doc/06](doc/06_time-sync.md)） | なし |
 | 手動の速度とボタン | `src/tb3_demo/config/teleop.json` | なし |
 | 箱庭の部品 | `hakoniwa_ws/src/` | `hako-build`（変えた部分だけビルドされる） |
 | 箱庭の部品の版 | `hakoniwa.repos` | 下を参照 |
@@ -145,3 +148,4 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 - [doc/03_manual-operation.md](doc/03_manual-operation.md)：手動操作の構成と、確認した範囲
 - [doc/04_appearance.md](doc/04_appearance.md)：障害物、カメラ、LiDARの表示の構成と、確認した範囲
 - [doc/05_robot-and-world.md](doc/05_robot-and-world.md)：Nav2側との車体とワールドの違いと、揃えた手順
+- [doc/06_time-sync.md](doc/06_time-sync.md)：走行の制御を、箱庭の時刻に同期させる構成と、確認した範囲
