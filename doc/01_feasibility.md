@@ -3,7 +3,7 @@
 箱庭で、MuJoCoとGodotを使ってTurtleBot3を動かすデモを、Docker（Ubuntu 26.04）上に作れるかを検討した。
 
 - 時期：2027年1月
-- 状態：使い捨てのコンテナで、自動走行のデモが動くところまで確認した。その後、6章の段階1（[02](02_environment.md)）と段階2（[03](03_manual-operation.md)）を作った
+- 状態：使い捨てのコンテナで、自動走行のデモが動くところまで確認した。その後、6章の段階1（[02](02_environment.md)）、段階2（[03](03_manual-operation.md)）、段階3（[04](04_appearance.md)）を作った
 
 ---
 
@@ -124,7 +124,7 @@ CPUで描画すると、MuJoCoの画面がシミュレーションを遅らせ�
 |---|---|---|
 | 1. 環境（完了） | Dockerfile、Compose、起動と確認のスクリプト | 何もない状態からビルドし、自動走行がGodotに表示される。画面なしでも成否を判定できる |
 | 2. 操作（完了） | キーボードとJoypad | 手で走らせられる。手を離すと止まる |
-| 3. 見た目 | 障害物、追うカメラ、LiDARの表示 | MuJoCoとGodotで、障害物とロボットの位置が合う |
+| 3. 見た目（完了） | 障害物、追うカメラ、LiDARの表示 | MuJoCoとGodotで、障害物とロボットの位置が合う |
 | 4. ROS 2との接続（後回し） | `ros2-devenv`、`ros2-devenv-turtlebot3-nav2` の上に重ねる手順と、`hakoniwa-pdu-ros` による中継 | ROS 2から走らせ、LiDARをRVizで見られる |
 
 ---

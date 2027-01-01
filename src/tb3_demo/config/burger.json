@@ -1,7 +1,7 @@
 {
   "name": "tb3_demo_burger",
-  "description": "TurtleBot3 Burger in the small world of hakoniwa-mbody-registry.",
-  "model": "../../../../install/share/turtlebot3_burger/generated/turtlebot3_burger.minimal_world.xml",
+  "description": "TurtleBot3 Burger in the world of world.xml.",
+  "model": "world.xml",
   "pdu_def": "../../../hakoniwa-mujoco-robots/config/tb3-pdudef-compact.json",
   "endpoint": "../../../hakoniwa-mujoco-robots/config/endpoint/tb3_sim_endpoint.json",
   "components": [
@@ -28,7 +28,7 @@
       "id": "lidar",
       "kind": "sensor",
       "type": "lidar_2d",
-      "config": "../../../hakoniwa-mujoco-robots/config/sensors/lidar/lds-02.json",
+      "config": "lidar.json",
       "pdu_robot": "TB3"
     },
     {

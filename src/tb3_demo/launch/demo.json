@@ -11,6 +11,7 @@
     {
       "name": "mujoco",
       "activation_timing": "before_start",
+      "cwd": "/hakoniwa_ws/log",
       "command": "tb3_sim_burger",
       "args": [],
       "env": {

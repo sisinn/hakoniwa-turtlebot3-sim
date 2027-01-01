@@ -1,13 +1,31 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/TurtleBot3.generated.tscn" id="1_tb3"]
 [ext_resource type="Script" path="res://main.gd" id="2_main"]
+[ext_resource type="Script" path="res://world.gd" id="3_world"]
+[ext_resource type="Script" path="res://lidar.gd" id="4_lidar"]
+[ext_resource type="Script" path="res://camera.gd" id="5_camera"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("2_main")
 
 [node name="TurtleBot3" parent="." instance=ExtResource("1_tb3")]
 
-[node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(0.707107, -0.301511, 0.639602, 0, 0.904534, 0.426401, -0.707107, -0.301511, 0.639602, 1, 0.9, 1)
+[node name="RosToGodot" parent="TurtleBot3" index="3"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 0, 0, 0)
+
+[node name="Ground" parent="TurtleBot3" index="4"]
+visible = false
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("3_world")
+
+[node name="Lidar" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("simulation")]
+script = ExtResource("4_lidar")
+simulation = NodePath("../TurtleBot3/HakoniwaSimNode")
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("robot")]
+script = ExtResource("5_camera")
+robot = NodePath("../TurtleBot3/RosToGodot")
 current = true
+fov = 50.0

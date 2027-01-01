@@ -3,10 +3,10 @@
 
 run     drive a figure of eight, then stop. Ctrl+C stops it earlier.
 manual  wait for joy.py in another terminal to drive. Ctrl+C stops it.
-check   drive once and compare the robot in MuJoCo with the one in Godot. With
-        --manual, drive with a simulated keyboard and joypad, and check that the
-        robot stops when it should. The exit code is 0 only if everything is
-        right.
+check   drive once, and compare the robot and the obstacles in MuJoCo with
+        those in Godot. With --manual, drive with a simulated keyboard and
+        joypad, and check that the robot stops when it should. The exit code is
+        0 only if everything is right.
 """
 
 import argparse
@@ -18,6 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from check_world import check_world
 from teleop import simulator_env
 
 LAUNCH = Path(__file__).resolve().parents[1] / 'launch' / 'demo.json'
@@ -76,13 +77,13 @@ def mujoco_positions():
 
 def check_godot():
     """Compare the last positions, and look for errors of Godot."""
-    mujoco = mujoco_positions()
-    # Godot: x is right, y is up, z is back. ROS: x is forward, y is left.
-    godot = find('godot', rf'TB3_GODOT_POSE position=\({NUMBER}, [^,]+, {NUMBER}\)')
+    mujoco = find('mujoco', rf'pos=\({NUMBER}, {NUMBER}, {NUMBER}\)')
+    # Godot: x is right, y is up, z is back. ROS: x is forward, y is left, z is up.
+    godot = find('godot', rf'TB3_GODOT_POSE position=\({NUMBER}, {NUMBER}, {NUMBER}\)')
     if mujoco and godot:
-        x, z = godot[-1]
-        error = math.dist(mujoco[-1], (-z, -x))
-        detail = f'mujoco={mujoco[-1]} godot={(-z, -x)} error={error:.4f} m'
+        x, y, z = godot[-1]
+        error = math.dist(mujoco[-1], (-z, -x, y))
+        detail = f'mujoco={mujoco[-1]} godot={(-z, -x, y)} error={error:.4f} m'
         yield 'same position in Godot', error <= MAX_ERROR, detail
     else:
         yield 'same position in Godot', False, 'no position in the logs'
@@ -91,6 +92,7 @@ def check_godot():
         errors = [line for line in text.splitlines() if 'ERROR' in line]
     except OSError as error:
         errors = [str(error)]
+    yield from check_world(LOG / 'godot.out')
     yield 'no errors in Godot', not errors, errors[0] if errors else ''
 
 

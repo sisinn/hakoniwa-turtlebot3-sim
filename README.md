@@ -6,6 +6,7 @@
 すべてDocker（Ubuntu 26.04）上で動かす。ROS 2は使わない。
 
 - 決まったコース（8の字）の自動走行と、Joypadやキーボードでの手動の操作ができる
+- 障害物のある床を走り、LiDARの測った点をGodotに表示する
 - 画面もGPUもない環境でも、動くことを確認できる
 - 箱庭の部品はソースからビルドするので、直しながら試せる
 
@@ -65,7 +66,9 @@ docker compose exec dev hako-env demo.py run --mujoco-viewer
 docker compose down                       # 終わったら片付ける
 ```
 
-`check` は、コースを1周して結果を判定する。すべて `OK` なら、終了コードは0になる。
+Godotの画面では、カメラがロボットを後ろから追う。ピンクの点は、LiDARが測った位置である。
+
+`check` は、コースを1周して、ロボットと障害物の位置がMuJoCoとGodotで合っているかなどを判定する。すべて `OK` なら、終了コードは0になる。
 
 - **GPUがないときは、`--mujoco-viewer` を付けない。** シミュレーションが実時間より遅くなる。
 - 画面に `Authorization required` などのエラーが出るときは、PC側で `xhost +si:localuser:$USER` を実行する。
@@ -117,7 +120,9 @@ docker compose exec dev hako-env demo.py check --manual --headless
 
 | 変えるもの | 場所 | その後にすること |
 |---|---|---|
-| Godotの画面 | `src/tb3_demo/godot/` | なし |
+| 障害物の配置 | `src/tb3_demo/config/world.xml`（MuJoCoとGodotの両方が読む） | なし |
+| LiDARの性能 | `src/tb3_demo/config/lidar.json` | なし |
+| カメラの距離、点の大きさなどのGodotの画面 | `src/tb3_demo/godot/` | なし |
 | ロボットの部品とセンサーの選択 | `src/tb3_demo/config/burger.json` | なし |
 | 起動するプログラム | `src/tb3_demo/launch/demo.json` | なし |
 | 手動の速度とボタン | `src/tb3_demo/config/teleop.json` | なし |
@@ -137,3 +142,4 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 - [doc/01_feasibility.md](doc/01_feasibility.md)：実現性の検討
 - [doc/02_environment.md](doc/02_environment.md)：Docker環境の設計と、確認した範囲
 - [doc/03_manual-operation.md](doc/03_manual-operation.md)：手動操作の構成と、確認した範囲
+- [doc/04_appearance.md](doc/04_appearance.md)：障害物、カメラ、LiDARの表示の構成と、確認した範囲
