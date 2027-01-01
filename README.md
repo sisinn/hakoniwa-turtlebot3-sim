@@ -143,3 +143,4 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 - [doc/02_environment.md](doc/02_environment.md)：Docker環境の設計と、確認した範囲
 - [doc/03_manual-operation.md](doc/03_manual-operation.md)：手動操作の構成と、確認した範囲
 - [doc/04_appearance.md](doc/04_appearance.md)：障害物、カメラ、LiDARの表示の構成と、確認した範囲
+- [doc/05_robot-and-world.md](doc/05_robot-and-world.md)：Nav2側との車体とワールドの違いと、入れ替えの手順（未適用）
