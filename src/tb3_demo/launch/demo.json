@@ -9,15 +9,24 @@
   },
   "assets": [
     {
+      "name": "conductor",
+      "activation_timing": "before_start",
+      "command": "conductor.py",
+      "args": []
+    },
+    {
       "name": "mujoco",
       "activation_timing": "before_start",
+      "depends_on": ["conductor"],
+      "readiness": {"asset_name": "tb3_sim", "timeout_sec": 60},
       "cwd": "/hakoniwa_ws/log",
       "command": "tb3_sim_burger",
       "args": [],
       "env": {
         "set": {
           "HAKO_TB3_MANIFEST_PATH": "/hakoniwa_ws/src/demo/tb3_demo/config/burger.json",
-          "HAKO_TB3_ENABLE_VIEWER": "${TB3_MUJOCO_VIEWER:-0}"
+          "HAKO_TB3_ENABLE_VIEWER": "${TB3_MUJOCO_VIEWER:-0}",
+          "HAKO_TB3_DISABLE_CONDUCTOR_START": "1"
         }
       }
     },
@@ -27,7 +36,7 @@
       "depends_on": [
         "mujoco"
       ],
-      "delay_sec": 2,
+      "readiness": {"asset_name": "GodotTB3", "timeout_sec": 60},
       "command": "godot",
       "args": [
         "--display-driver",
@@ -40,12 +49,11 @@
     },
     {
       "name": "route",
-      "activation_timing": "after_start",
-      "command": "python3",
+      "activation_timing": "before_start",
+      "depends_on": ["mujoco"],
+      "readiness": {"asset_name": "route", "timeout_sec": 60},
+      "command": "route.py",
       "args": [
-        "/hakoniwa_ws/src/hakoniwa-mujoco-robots/python/tb3_route_demo.py",
-        "--config-path",
-        "/hakoniwa_ws/src/hakoniwa-mujoco-robots/config/tb3-pdudef-compact.json",
         "--pattern",
         "square",
         "--loops",
@@ -64,7 +72,9 @@
     },
     {
       "name": "drive",
-      "activation_timing": "after_start",
+      "activation_timing": "before_start",
+      "depends_on": ["mujoco"],
+      "readiness": {"asset_name": "drive", "timeout_sec": 60},
       "command": "drive.py",
       "args": []
     }
