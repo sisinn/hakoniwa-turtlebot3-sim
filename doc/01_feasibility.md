@@ -135,3 +135,14 @@ CPUで描画すると、MuJoCoの画面がシミュレーションを遅らせ�
 - 確認したのはBurgerだけで、WaffleとWaffle Piは動かしていない。
 - ROS 2との接続は、資料を読んだだけである。
 - 箱庭の各リポジトリはMITライセンス、ロボットの形状データはApache 2.0である（後者は `hakoniwa-business-pack` の記載による）。
+
+---
+
+## 8. 参考にしたリポジトリ
+
+| リポジトリ | 内容 |
+|---|---|
+| [hakoniwa-getting-started](https://github.com/hakoniwalab/hakoniwa-getting-started) | 箱庭の入門の手順。更新が止まっていて、Linuxの手順が足りない |
+| [hakoniwa-business-pack](https://github.com/hakoniwalab/hakoniwa-business-pack) | 箱庭について、生成AIが読み込む情報をまとめたもの |
+| [ros2-devenv](https://github.com/sisinn/ros2-devenv) | ROS 2のDocker環境の例 |
+| [ros2-devenv-turtlebot3-nav2](https://github.com/sisinn/ros2-devenv-turtlebot3-nav2) | 上の環境に、TurtleBot3とNav2を重ねた例 |
