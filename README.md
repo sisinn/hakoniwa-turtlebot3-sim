@@ -149,3 +149,9 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 - [doc/04_appearance.md](doc/04_appearance.md)：障害物、カメラ、LiDARの表示の構成と、確認した範囲
 - [doc/05_robot-and-world.md](doc/05_robot-and-world.md)：Nav2側との車体とワールドの違いと、揃えた手順
 - [doc/06_time-sync.md](doc/06_time-sync.md)：走行の制御を、箱庭の時刻に同期させる構成と、確認した範囲
+
+## ライセンス
+
+[Apache License 2.0](LICENSE)
+
+対象は、このリポジトリのファイルである。他のプロジェクトに由来する部分は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) に示す。取得する箱庭やTurtleBot3のソース、イメージに入るソフトウェアには、それぞれのライセンスが適用される。
