@@ -1,0 +1,12 @@
+#!/bin/bash
+# Load the workspace of Hakoniwa. Then run the given command:
+#   hako-env hako-cmd status
+# Interactive shells source this file instead (see the Dockerfile).
+export HAKO_CONFIG_PATH=/hakoniwa_ws/install/etc/cpp_core_config.json
+export PATH="/opt/hakoniwa-venv/bin:/hakoniwa_ws/install/bin:/hakoniwa_ws/src/demo/tb3_demo/scripts:$PATH"
+export PYTHONPATH="/hakoniwa_ws/install/python${PYTHONPATH:+:$PYTHONPATH}"
+export LD_LIBRARY_PATH="/hakoniwa_ws/install/lib:/opt/mujoco/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# Shared memory of Hakoniwa. It is not in the workspace, so that every container
+# has its own and a new container starts clean.
+mkdir -p /dev/shm/hakoniwa
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then exec "$@"; fi

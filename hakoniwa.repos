@@ -1,0 +1,33 @@
+# Every repository that is built from source, and its folder below
+# hakoniwa_ws/src. setup.sh also fetches the submodules that the build needs, at
+# the versions that these commits record.
+repositories:
+  hakoniwa-core-pro:
+    type: git
+    url: https://github.com/hakoniwalab/hakoniwa-core-pro.git
+    version: ae511704f558699a454bb8cf3e31ec9265391779
+  hakoniwa-pdu-endpoint:
+    type: git
+    url: https://github.com/hakoniwalab/hakoniwa-pdu-endpoint.git
+    version: ae07b0a19a49743c30a902cbbdb0fb30f4763c8c
+  hakoniwa-pdu-python:
+    type: git
+    url: https://github.com/hakoniwalab/hakoniwa-pdu-python.git
+    version: d248c82ed6c274bd1b422d2ec3674ef90407f50c
+  hakoniwa-mujoco-robots:
+    type: git
+    url: https://github.com/hakoniwalab/hakoniwa-mujoco-robots.git
+    version: 609185a6355a4ffae5482de0cbda042d23a4605c
+  hakoniwa-mbody-registry:
+    type: git
+    url: https://github.com/hakoniwalab/hakoniwa-mbody-registry.git
+    version: d7be09ea452be956f8590f442ca882a11b6f3826
+  hakoniwa-godot:
+    type: git
+    url: https://github.com/hakoniwalab/hakoniwa-godot.git
+    version: f62b8a7455663f03db9f475c5498486cbc094992
+  # Only the meshes, which hakoniwa-mbody-registry refers to but does not contain
+  turtlebot3:
+    type: git
+    url: https://github.com/ROBOTIS-GIT/turtlebot3.git
+    version: 68c10923b42b144d13abaeab4090ad7590cdcf9c

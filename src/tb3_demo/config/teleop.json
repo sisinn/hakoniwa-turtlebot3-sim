@@ -1,0 +1,9 @@
+{
+  "speed": {
+    "slow": {"linear": 0.15, "yaw": 0.8},
+    "fast": {"linear": 0.22, "yaw": 1.5}
+  },
+  "limit": {"linear": 0.22, "yaw": 1.5, "linear_acceleration": 1.0, "yaw_acceleration": 5.0},
+  "timeout_sec": 0.5,
+  "joypad": {"stick_x": 0, "stick_y": 1, "slow_button": 4, "fast_button": 5, "deadzone": 0.1}
+}

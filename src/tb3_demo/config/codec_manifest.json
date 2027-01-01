@@ -1,0 +1,7 @@
+{
+  "message_script_roots": ["res://addons/hakoniwa_msgs/"],
+  "extensions": [
+    "res://addons/hakoniwa/codecs/geometry_msgs_codec.gdextension",
+    "res://addons/hakoniwa/codecs/sensor_msgs_codec.gdextension"
+  ]
+}

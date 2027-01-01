@@ -1,0 +1,119 @@
+#!/bin/bash
+# Build everything in /hakoniwa_ws/src into /hakoniwa_ws/install. Run it again
+# after a change: only what changed is built. Logs are in /hakoniwa_ws/log.
+#   hako-build            all
+#   hako-build godot      only the Godot addon and assets
+#   hako-build sim        only Hakoniwa itself and the simulator
+set -euo pipefail
+ws=/hakoniwa_ws
+src=$ws/src
+build=$ws/build
+install=$ws/install
+demo=$src/demo/tb3_demo
+mkdir -p "$build" "$install" "$ws/log"
+
+# cmake_build <folder in build/> <source> <options...>
+cmake_build() {
+  local dir="$build/$1" source="$2"
+  shift 2
+  cmake -S "$source" -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release "$@"
+  # The load limit lets the two builds below share the CPU
+  cmake --build "$dir" -- -l "$(nproc)"
+}
+
+build_sim() {
+  cmake_build core "$src/hakoniwa-core-pro" \
+    -DCMAKE_INSTALL_PREFIX="$install" \
+    -DHAKO_CORE_CONFIG_INSTALL_DIR="$install/etc" \
+    -DHAKO_CORE_MMAP_PATH=/dev/shm/hakoniwa \
+    -DHAKO_PYTHON_EXECUTABLE=/usr/bin/python3 \
+    -DHAKO_PYTHON_INSTALL_DIR="$install/python" \
+    -DHAKO_CORE_PRO_BUILD_EXAMPLES=OFF \
+    -DHAKO_ENABLE_GTEST=OFF
+  cmake --install "$build/core"
+
+  cmake_build endpoint "$src/hakoniwa-pdu-endpoint" \
+    -DCMAKE_INSTALL_PREFIX="$install" \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DBUILD_SHARED_LIBS=ON \
+    -DHAKO_PDU_ENDPOINT_ENABLE_HAKONIWA_CORE=ON \
+    -DHAKO_PDU_ENDPOINT_HAKONIWA_CORE_ROOT="$install" \
+    -DHAKO_PDU_ENDPOINT_BUILD_BENCHMARKS=OFF \
+    -DHAKO_PDU_ENDPOINT_BUILD_TESTS=OFF \
+    -DHAKO_PDU_ENDPOINT_BUILD_TOOLS=OFF
+  cmake --install "$build/endpoint"
+
+  # The packages that it needs are in the image
+  uv pip install --offline --python /opt/hakoniwa-venv --target "$install/python" \
+    --no-deps --no-build-isolation --reinstall "$src/hakoniwa-pdu-python"
+
+  cmake_build mujoco-robots "$src/hakoniwa-mujoco-robots/src" \
+    -DMUJOCO_ROOT=/opt/mujoco \
+    -DHAKONIWA_INSTALL_PREFIX="$install" \
+    -DHAKONIWA_PDU_ENDPOINT_PREFIX="$install" \
+    -DCMAKE_PREFIX_PATH="$install"
+  install -D -t "$install/bin" "$build/mujoco-robots/main_for_sample/tb3/tb3_sim_burger"
+
+  # The model refers to its meshes as ../source/turtlebot3_description/...
+  local robot="$install/share/turtlebot3_burger"
+  mkdir -p "$robot/source"
+  cp -rT "$src/hakoniwa-mbody-registry/bodies/turtlebot3_burger/generated" "$robot/generated"
+  cp -rT "$src/turtlebot3/turtlebot3_description" "$robot/source/turtlebot3_description"
+}
+
+build_godot() {
+  local godot="$src/hakoniwa-godot" out="$install/godot" packages='geometry_msgs;sensor_msgs'
+  # Build against the same core and endpoint as the simulator, not against the
+  # older ones that hakoniwa-godot records as submodules. The position
+  # independent code is needed on Linux, where the link fails without it.
+  cmake_build godot "$godot" \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DHAKONIWA_GODOT_CORE_PRO_DIR="$src/hakoniwa-core-pro" \
+    -DHAKONIWA_GODOT_PDU_ENDPOINT_DIR="$src/hakoniwa-pdu-endpoint" \
+    -DHAKONIWA_GODOT_CODEC_PACKAGES="$packages" \
+    -DHAKONIWA_GODOT_BUILD_TESTS=OFF \
+    -DHAKO_PDU_ENDPOINT_BUILD_BENCHMARKS=OFF
+
+  mkdir -p "$out/addons" "$out/assets"
+  cp -r "$godot/addons/hakoniwa" "$godot/addons/hakoniwa_robot_sync" "$out/addons/"
+  bash "$godot/tools/message_addon_tool.sh" sync --packages "$packages" --target-dir "$out/addons/hakoniwa_msgs"
+  # The original lists every message package, also those that are not built here
+  cp "$demo/config/codec_manifest.json" "$out/addons/hakoniwa/codec_manifest.json"
+
+  local robot="$src/hakoniwa-mbody-registry/bodies/turtlebot3"
+  cp -r "$robot/generated/parts" "$out/assets/"
+  cp "$robot/godot_tb3_reference/TurtleBot3.generated.tscn" "$godot/examples/mujoco/assets/tb3_reference_sync.gd" "$out/assets/"
+  cp -rT "$godot/examples/mujoco/config" "$out/config"
+
+  # The project sees these folders as its own. Git ignores the links.
+  local name
+  for name in addons assets config; do
+    ln -sfn "$out/$name" "$demo/godot/$name"
+  done
+  # Without a first import, the project cannot load the addon and the models
+  godot --headless --path "$demo/godot" --import
+}
+
+run() {
+  local start=$SECONDS
+  echo "$1: building, log in hakoniwa_ws/log/build-$1.log"
+  # Not in an "if" or "||", where bash would ignore set -e in the function
+  (set -e; "build_$1") >"$ws/log/build-$1.log" 2>&1 &
+  wait $! && { echo "$1: done in $((SECONDS - start))s"; return; }
+  tail -n 30 "$ws/log/build-$1.log" >&2
+  echo "$1: FAILED" >&2
+  return 1
+}
+
+case "${1:-all}" in
+  sim|godot) run "$1" ;;
+  all)
+    run sim & sim=$!
+    run godot & godot=$!
+    result=0
+    wait $sim || result=1
+    wait $godot || result=1
+    exit $result
+    ;;
+  *) echo 'usage: hako-build [sim|godot]' >&2; exit 2 ;;
+esac

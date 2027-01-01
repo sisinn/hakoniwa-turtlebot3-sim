@@ -1,0 +1,69 @@
+{
+  "version": "0.1",
+  "defaults": {
+    "cwd": "/hakoniwa_ws",
+    "stdout": "/hakoniwa_ws/log/${asset}.out",
+    "stderr": "/hakoniwa_ws/log/${asset}.err",
+    "start_grace_sec": 1,
+    "delay_sec": 1
+  },
+  "assets": [
+    {
+      "name": "mujoco",
+      "activation_timing": "before_start",
+      "command": "tb3_sim_burger",
+      "args": [],
+      "env": {
+        "set": {
+          "HAKO_TB3_MANIFEST_PATH": "/hakoniwa_ws/src/demo/tb3_demo/config/burger.json",
+          "HAKO_TB3_ENABLE_VIEWER": "${TB3_MUJOCO_VIEWER:-0}"
+        }
+      }
+    },
+    {
+      "name": "godot",
+      "activation_timing": "before_start",
+      "depends_on": [
+        "mujoco"
+      ],
+      "delay_sec": 2,
+      "command": "godot",
+      "args": [
+        "--display-driver",
+        "${TB3_GODOT_DISPLAY:-x11}",
+        "--audio-driver",
+        "Dummy",
+        "--path",
+        "/hakoniwa_ws/src/demo/tb3_demo/godot"
+      ]
+    },
+    {
+      "name": "route",
+      "activation_timing": "after_start",
+      "command": "python3",
+      "args": [
+        "/hakoniwa_ws/src/hakoniwa-mujoco-robots/python/tb3_route_demo.py",
+        "--config-path",
+        "/hakoniwa_ws/src/hakoniwa-mujoco-robots/config/tb3-pdudef-compact.json",
+        "--pattern",
+        "figure8",
+        "--loops",
+        "${TB3_LOOPS:-3}",
+        "--linear-axis",
+        "0.6",
+        "--yaw-axis",
+        "0.75",
+        "--forward-sec",
+        "5",
+        "--hold-sec",
+        "3"
+      ]
+    },
+    {
+      "name": "drive",
+      "activation_timing": "after_start",
+      "command": "drive.py",
+      "args": []
+    }
+  ]
+}

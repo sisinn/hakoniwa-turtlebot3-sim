@@ -1,0 +1,8 @@
+# What hakoniwa-pdu-python needs (see its pyproject.toml), and setuptools to
+# build it. After a change:
+#   uv pip compile --python-version 3.14 --generate-hashes requirements.in -o requirements.txt
+jsonschema>=4.23.0
+mcp==1.0.0
+pydantic>=2.7.0
+setuptools>=61.0
+websockets>=11.0

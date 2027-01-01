@@ -1,0 +1,24 @@
+CLAUDE.md
+
+# Settings of this machine
+.env
+.env.*
+!.env.example
+
+# Made by hako-build and Godot
+/src/tb3_demo/godot/.godot/
+/src/tb3_demo/godot/addons
+/src/tb3_demo/godot/assets
+/src/tb3_demo/godot/config
+
+# Keys and logs
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.log
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]

@@ -1,0 +1,31 @@
+# Simulation of a TurtleBot3 with Hakoniwa, MuJoCo and Godot. This file alone
+# needs neither a display nor a GPU. Add compose.gui.yaml and compose.gpu.yaml
+# through COMPOSE_FILE in .env. See README.md.
+name: hakoniwa-tb3
+
+services:
+  dev:
+    image: hakoniwa-tb3:26.04
+    build:
+      context: .
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    init: true
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 1g
+    volumes:
+      # Created by setup.sh
+      - type: bind
+        source: ${HAKONIWA_WS:-../hakoniwa_ws}
+        target: /hakoniwa_ws
+        bind: {create_host_path: false}
+      # The demo of this repository, as a part of the workspace
+      - type: bind
+        source: ./src/tb3_demo
+        target: /hakoniwa_ws/src/demo/tb3_demo
+        bind: {create_host_path: false}
+      - home:/home/ubuntu
+
+volumes:
+  home:
