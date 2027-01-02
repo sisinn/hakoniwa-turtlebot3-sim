@@ -13,6 +13,12 @@ set(TB3_ADDON_DIR "" CACHE PATH "Where to put the addon")
 
 # Also brings godot-cpp
 add_subdirectory("${HAKONIWA_GODOT_DIR}" hakoniwa-godot)
+# Load the installed core, as the Python programs do, not the one in the build folder.
+# From install/godot/addons/hakoniwa/bin, where hako-build copies the addon.
+set_target_properties(hakoniwa_godot_native PROPERTIES
+  BUILD_WITH_INSTALL_RPATH ON
+  INSTALL_RPATH "$ORIGIN/../../../../lib"
+)
 
 find_library(MUJOCO_LIBRARY mujoco PATHS "${MUJOCO_ROOT}/lib" REQUIRED NO_DEFAULT_PATH)
 

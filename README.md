@@ -123,7 +123,7 @@ docker compose exec dev hako-env demo.py check --manual --headless
 | LiDARの性能、光線の数、時刻の遅れ | `src/tb3_demo/config/lidar.json`（[doc/07](doc/07_sensors-in-godot.md)） | なし |
 | カメラの距離などのGodotの画面 | `src/tb3_demo/godot/` | なし |
 | ロボットの部品とセンサーの選択 | `src/tb3_demo/config/burger.json` | なし |
-| MuJoCoをGodotに組み込む部分 | `src/tb3_demo/native/`（[doc/08](doc/08_mujoco-in-godot.md)） | `hako-build godot` |
+| MuJoCoをGodotに組み込む部分 | `src/tb3_demo/native/`（[doc/08](doc/08_mujoco-in-godot.md)） | `hako-build` |
 | 起動するプログラム | `src/tb3_demo/launch/demo.json` | なし |
 | プログラムの間で許す時刻の差と、制御とGodotの刻み | `src/tb3_demo/config/time.json`（[doc/06](doc/06_time-sync.md)） | なし |
 | 手動の速度とボタン | `src/tb3_demo/config/teleop.json` | なし |
@@ -138,7 +138,7 @@ Godotのエディタも、コンテナの中で使える。
 docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 ```
 
-`setup.sh` は、すでにあるリポジトリの版を変えない。版を変えるときは、`hakoniwa_ws/src/` の該当するフォルダを、自分の変更がないことを確かめてから消し、`setup.sh` と `hako-build` を実行する。
+`setup.sh` は、すでにあるリポジトリの版を変えない。サブモジュールは取得せず、`hakoniwa.repos` の部品へのリンクにする（[doc/02](doc/02_environment.md)）。版を変えるときは、`hakoniwa_ws/src/` の該当するフォルダを、自分の変更がないことを確かめてから消し、`setup.sh` と `hako-build` を実行する。
 
 `setup.sh` は、`patches/` にある変更も当てる（`odom` の時刻と、IMUの加速度と誤差の修正と、LiDARとTFを省けるようにする変更。[doc/07](doc/07_sensors-in-godot.md)）。版を変えて当てられなくなったときは、エラーで止まる。
 

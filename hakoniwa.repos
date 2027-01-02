@@ -1,6 +1,6 @@
 # Every repository that is built from source, and its folder below
-# hakoniwa_ws/src. setup.sh also fetches the submodules that the build needs, at
-# the versions that these commits record.
+# hakoniwa_ws/src. Nothing is fetched as a submodule: setup.sh links the folders of
+# the submodules to the repositories here, so that there is one version of each.
 repositories:
   hakoniwa-core-pro:
     type: git
@@ -26,6 +26,24 @@ repositories:
     type: git
     url: https://github.com/hakoniwalab/hakoniwa-godot.git
     version: f62b8a7455663f03db9f475c5498486cbc094992
+  # The next four are submodules of the ones above. When you change the version of
+  # hakoniwa-core-pro, take the first two from the commit that it records.
+  hakoniwa-core-cpp:
+    type: git
+    url: https://github.com/toppers/hakoniwa-core-cpp.git
+    version: 7ac5d407fc77e94c3a5d771471944d84a94a4c56
+  hakoniwa-pdu-registry:
+    type: git
+    url: https://github.com/hakoniwalab/hakoniwa-pdu-registry.git
+    version: adb19a722a295fef6167217beaa6b2ec014e1380
+  godot-cpp:  # As hakoniwa-godot records it
+    type: git
+    url: https://github.com/godotengine/godot-cpp.git
+    version: 60b5a4196de8442b43b32ba68ebe1e79cfcb762f
+  nlohmann-json:  # As hakoniwa-mujoco-robots records it
+    type: git
+    url: https://github.com/nlohmann/json.git
+    version: 11a835df85677002a8aadc5b4e945684c5b7f68b
   # Only the meshes, which hakoniwa-mbody-registry refers to but does not contain
   turtlebot3:
     type: git
