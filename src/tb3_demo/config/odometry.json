@@ -13,7 +13,7 @@
   },
   "pdu_config": {
     "pdu_name": "odom",
-    "update_rate_hz": 1000.0,
+    "update_rate_hz": 250.0,
     "message_type": "nav_msgs/Odometry"
   }
 }
