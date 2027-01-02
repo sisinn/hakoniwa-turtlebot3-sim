@@ -39,7 +39,7 @@ def wait(seconds, action=None):
 def latest():
     """Return the last logged position and the speeds that the simulator applies."""
     n = demo.NUMBER
-    lines = demo.find('mujoco', rf'pos=\({n}, {n}, .*? cmd=\(v={n}, yaw={n}\)')
+    lines = demo.find('godot', rf'pos=\({n}, {n}, .*? cmd=\(v={n}, yaw={n}\)')
     x, y, linear, yaw = lines[-1]
     return (x, y), linear, yaw
 
@@ -133,7 +133,7 @@ def check_manual(args):
         subprocess.run(['pkill', '-KILL', '-f', 'scripts/drive.py'], check=False)
         try:
             launcher.wait(10)
-            names = subprocess.run(['pgrep', '-l', 'tb3_sim|godot'], capture_output=True, text=True)
+            names = subprocess.run(['pgrep', '-l', 'godot'], capture_output=True, text=True)
             yield 'the simulation ends when drive.py is killed', not names.stdout, names.stdout.strip()
         except subprocess.TimeoutExpired:
             yield 'the simulation ends when drive.py is killed', False, 'it still runs'

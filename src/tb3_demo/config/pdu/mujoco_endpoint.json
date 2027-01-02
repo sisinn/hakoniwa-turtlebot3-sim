@@ -1,6 +1,0 @@
-{
-  "name": "tb3_mujoco_endpoint",
-  "pdu_def_path": "pdudef.json",
-  "cache": "buffer.json",
-  "comm": "mujoco_comm.json"
-}

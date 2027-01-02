@@ -21,10 +21,13 @@ LiDARの計測を、MuJoCoからGodotに移した。その構成と理由、ほ�
 
 ```mermaid
 flowchart LR
-    world["config/world.xml"] --> mujoco["MuJoCo<br/>物理計算、IMU、オドメトリ"]
-    world --> godot["Godot<br/>LiDAR、3D表示"]
-    mujoco -->|"odom：位置と時刻"| godot
-    godot -->|"laser_scan"| out["利用側"]
+    world["config/world.xml"] --> mujoco
+    world --> godot
+    subgraph process["Godotのプロセス"]
+        mujoco["MuJoCo<br/>物理計算、IMU、オドメトリ"] -->|"1msごとの位置と時刻"| godot["Godot<br/>LiDAR、3D表示"]
+    end
+    mujoco -->|"odom、imu、joint_states"| out["利用側"]
+    godot -->|"laser_scan"| out
 ```
 
 | ファイル（`src/tb3_demo/`） | 役割 |
@@ -42,7 +45,7 @@ flowchart LR
 
 **LiDARは、実機と同じように0.1秒かけて1周する。** 光線を1本ずつ、その瞬間の車体の位置から測る。そのため、走ったり旋回したりすると点群が歪む。
 
-**光線の時刻と位置は、`odom` の時刻から計算する。** 光線は、`odom` の時刻（MuJoCoの時刻）の上に等間隔で並べる。位置は、その前後に受け取った2つの `odom` から補間する。箱庭の刻み（標準は20ms）は、いつ計算するかを決めるだけで、時刻には影響しない。刻みを5msに変えても、同じ結果になった。
+**光線の時刻と位置は、MuJoCoの時刻から計算する。** 光線は、MuJoCoの時刻の上に等間隔で並べる。位置は、その前後の、1msごとの2つの位置から補間する（[08](08_mujoco-in-godot.md)）。箱庭の刻み（標準は20ms）は、いつ計算するかを決めるだけで、時刻には影響しない。刻みを5msに変えても、同じ結果になった。
 
 **LiDARは、今のTurtleBot3に付属するLDS-03（COIN-D4）に合わせた。** LDS-02は生産が終わり、2025年からLDS-03に替わった。性能は[公式の仕様](https://emanual.robotis.com/docs/en/platform/turtlebot3/appendix_lds_03/)、データの形は[公式ドライバ](https://github.com/ROBOTIS-GIT/coin_d4_driver)（`d052e68`）による。
 
@@ -80,6 +83,8 @@ flowchart LR
 ---
 
 ## 4. 確認した結果
+
+MuJoCoをGodotの中に組み込む前の結果である。組み込んだ後のLiDARの結果は [08](08_mujoco-in-godot.md) にある。
 
 確認には、障害物の形から計算した距離と比べる一時的なプログラムを使った。MuJoCoのLiDARとも比べ、MuJoCoとGodotの障害物が同じことも確かめた。**今の `demo.py check` は、LiDARと障害物を判定しない。** `world.xml` や `lidar.gd` を変えたときは、別に確かめる。
 
@@ -119,8 +124,8 @@ flowchart LR
 
 ## 5. 残っていること
 
-- **`odom` は毎秒250回書かれるが、利用側がすべてを受け取れるわけではない。** MuJoCoは、20ms分の計算を一気に済ませて、残りの時間を待つ。通信は最新の値だけを残すので、途中の値はすぐに上書きされる。最も新しい位置は、いつでも正しい時刻と一緒に読める。
+- **Godotの外の利用側が受け取れる `odom` は、刻み（標準は20ms）ごとに1つである。** 設定は毎秒250回だが、刻みの中で最も新しい値だけを送る。通信が最新の値しか残さないためである。LiDARは通信を使わず、1msごとの位置をすべて使う。
 - CPUで描画すると、シミュレーションが以前より2〜3割遅くなる。描画の速さは同じで、1コマの間に進む時刻が減っていた。走る内容は変わらない。
 - IMUの頻度を毎秒100回から200回に上げたので、加速度を平均する区間が短くなり、走行中の細かい振動が1.2〜1.6倍大きく出る。
-- `odom` と同じ理由で、利用側がIMUの値をすべて受け取れるわけではない。
+- 同じ理由で、外の利用側が受け取れるIMUの値も、刻みごとに1つである。
 - 起動の直後（約0.1秒）は、ロボットが床に落ちる衝撃が、IMUの加速度に出る。

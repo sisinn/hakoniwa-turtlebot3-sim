@@ -5,6 +5,8 @@ Godotの画面に障害物とLiDARの点を表示し、カメラがロボット�
 - 時期：2027年1月
 - 状態：仮想デスクトップと画面なしの両方で確認した。その後、LiDARの計測をGodotに移した（[07](07_sensors-in-godot.md)）。LiDARの点の表示と、`check` による障害物とLiDARの判定は、そのあとでなくした。この文書のLiDARと判定の説明は、移す前のものである
 
+この文書は、MuJoCoをGodotの中に組み込む前（[08](08_mujoco-in-godot.md)）のものである。
+
 ![左がMuJoCo、右がGodot](images/04_appearance.png)
 
 ---

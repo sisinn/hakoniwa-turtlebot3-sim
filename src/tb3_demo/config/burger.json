@@ -3,7 +3,7 @@
   "description": "TurtleBot3 Burger in the world of world.xml.",
   "model": "world.xml",
   "pdu_def": "pdu/pdudef.json",
-  "endpoint": "pdu/mujoco_endpoint.json",
+  "endpoint": "pdu/godot_endpoint.json",
   "components": [
     {
       "id": "left_wheel_actuator",
