@@ -8,6 +8,8 @@
 /src/tb3_demo/godot/addons
 /src/tb3_demo/godot/assets
 /src/tb3_demo/godot/config
+# Warnings of MuJoCo
+/src/tb3_demo/godot/MUJOCO_LOG.TXT
 
 # Keys and logs
 *.pem

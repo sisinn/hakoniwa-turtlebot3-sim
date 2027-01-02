@@ -2,7 +2,7 @@
 
 箱庭で、MuJoCoとGodotを使ってTurtleBot3を動かす
 
-物理計算はMuJoCo、3D表示とLiDARはGodotが受け持ち、箱庭がデータの受け渡しと時刻の同期をする。
+物理計算はMuJoCo、3D表示とLiDARはGodotが受け持つ。MuJoCoはGodotの中に組み込んである（[doc/08](doc/08_mujoco-in-godot.md)）。走行の制御とのデータの受け渡しと時刻の同期は、箱庭がする。
 すべてDocker（Ubuntu 26.04）上で動かす。ROS 2は使わない。
 
 - 決まったコース（四角）の自動走行と、Joypadやキーボードでの手動の操作ができる
@@ -60,9 +60,6 @@ docker compose exec dev hako-env demo.py check --headless
 # 画面に表示して走らせる。コースを3周すると終わる。Ctrl+C で途中で止める
 docker compose exec dev hako-env demo.py run
 
-# MuJoCoの画面も表示する
-docker compose exec dev hako-env demo.py run --mujoco-viewer
-
 docker compose down                       # 終わったら片付ける
 ```
 
@@ -70,13 +67,12 @@ Godotの画面では、カメラがロボットを後ろから追う。
 
 自動走行と手動の操作は、箱庭の時刻に同期している。シミュレーションが実時間より遅いときは、全体がゆっくり動くだけで、コースは変わらない。
 
-`check` は、コースを1周して、ロボットの位置がMuJoCoとGodotで合っているかなどを判定する。すべて `OK` なら、終了コードは0になる。
+`check` は、コースを1周して、MuJoCoで計算したロボットの位置と、画面の位置が合っているかなどを判定する。すべて `OK` なら、終了コードは0になる。
 
-- **GPUがないときは、`--mujoco-viewer` を付けない。** シミュレーションが実時間より遅くなる。
-- MuJoCoの画面は、はじめは広場の中央を映し、ロボットが見えない。ホイールで引き、中ボタンのドラッグで動かす。
+- MuJoCoの画面は、表示できない。MuJoCoがGodotの中で動くためである。
 - 画面に `Authorization required` などのエラーが出るときは、PC側で `xhost +si:localuser:$USER` を実行する。
 - GPUを使っているかは、`docker compose exec dev glxinfo -B` で分かる。`renderer` が `llvmpipe` ならCPUで描画している。
-- うまく動かないときは、`hakoniwa_ws/log/` の `conductor`、`mujoco`、`godot`、`route`、`drive` の `.out` と `.err` を見る。
+- うまく動かないときは、`hakoniwa_ws/log/` の `conductor`、`godot`、`route`、`drive` の `.out` と `.err` を見る。
 
 ## 手動で操作する
 
@@ -127,6 +123,7 @@ docker compose exec dev hako-env demo.py check --manual --headless
 | LiDARの性能、光線の数、時刻の遅れ | `src/tb3_demo/config/lidar.json`（[doc/07](doc/07_sensors-in-godot.md)） | なし |
 | カメラの距離などのGodotの画面 | `src/tb3_demo/godot/` | なし |
 | ロボットの部品とセンサーの選択 | `src/tb3_demo/config/burger.json` | なし |
+| MuJoCoをGodotに組み込む部分 | `src/tb3_demo/native/`（[doc/08](doc/08_mujoco-in-godot.md)） | `hako-build godot` |
 | 起動するプログラム | `src/tb3_demo/launch/demo.json` | なし |
 | プログラムの間で許す時刻の差と、制御とGodotの刻み | `src/tb3_demo/config/time.json`（[doc/06](doc/06_time-sync.md)） | なし |
 | 手動の速度とボタン | `src/tb3_demo/config/teleop.json` | なし |
@@ -154,6 +151,7 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 - [doc/05_robot-and-world.md](doc/05_robot-and-world.md)：Nav2側との車体とワールドの違いと、揃えた手順
 - [doc/06_time-sync.md](doc/06_time-sync.md)：走行の制御を、箱庭の時刻に同期させる構成と、確認した範囲
 - [doc/07_sensors-in-godot.md](doc/07_sensors-in-godot.md)：LiDARをGodotで計測する構成と、ほかのセンサーの方針
+- [doc/08_mujoco-in-godot.md](doc/08_mujoco-in-godot.md)：MuJoCoをGodotの中に組み込んだ構成と、確認した範囲
 
 ## 公式のOSSへの提案
 

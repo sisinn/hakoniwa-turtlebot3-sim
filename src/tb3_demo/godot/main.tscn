@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/TurtleBot3.generated.tscn" id="1_tb3"]
 [ext_resource type="Script" path="res://main.gd" id="2_main"]
 [ext_resource type="Script" path="res://world.gd" id="3_world"]
 [ext_resource type="Script" path="res://lidar.gd" id="4_lidar"]
 [ext_resource type="Script" path="res://camera.gd" id="5_camera"]
+[ext_resource type="Script" path="res://robot.gd" id="6_robot"]
 
 [node name="Main" type="Node3D"]
 process_mode = 3
@@ -12,6 +13,9 @@ script = ExtResource("2_main")
 
 [node name="TurtleBot3" parent="." instance=ExtResource("1_tb3")]
 process_mode = 1
+
+[node name="HakoSync" parent="TurtleBot3" index="2"]
+auto_start_on_ready = false
 
 [node name="RosToGodot" parent="TurtleBot3" index="3"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 0, 0, 0)
@@ -22,9 +26,15 @@ visible = false
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("3_world")
 
-[node name="Lidar" type="Node3D" parent="." node_paths=PackedStringArray("simulation")]
+[node name="Robot" type="Node" parent="." node_paths=PackedStringArray("simulation", "model")]
+script = ExtResource("6_robot")
+simulation = NodePath("../TurtleBot3/HakoniwaSimNode")
+model = NodePath("../TurtleBot3/RosToGodot")
+
+[node name="Lidar" type="Node3D" parent="." node_paths=PackedStringArray("simulation", "robot")]
 script = ExtResource("4_lidar")
 simulation = NodePath("../TurtleBot3/HakoniwaSimNode")
+robot = NodePath("../Robot")
 
 [node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("robot")]
 script = ExtResource("5_camera")

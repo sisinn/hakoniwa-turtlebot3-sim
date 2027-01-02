@@ -3,7 +3,7 @@
 
 run     drive in squares, then stop. Ctrl+C stops it earlier.
 manual  wait for joy.py in another terminal to drive. Ctrl+C stops it.
-check   drive once, and compare the robot in MuJoCo with the one in Godot. With
+check   drive once, and compare the robot in MuJoCo with the one on the screen. With
         --manual, drive with a simulated keyboard and joypad, and check that the
         robot stops when it should. The exit code is 0 only if everything is
         right.
@@ -25,7 +25,7 @@ LAUNCH = Path(__file__).resolve().parents[1] / 'launch' / 'demo.json'
 LOG = Path('/hakoniwa_ws/log')
 NUMBER = r'(-?[\d.]+(?:e-?\d+)?)'
 MIN_DISTANCE = 0.05  # m, between the start and the farthest position
-MAX_ERROR = 0.01  # m, between MuJoCo and Godot after the stop
+MAX_ERROR = 0.01  # m, between MuJoCo and the screen after the stop
 MAX_TIME_ERROR = 0.6  # s, besides max_delay_ms. The simulator logs every 0.5 s.
 
 
@@ -41,7 +41,6 @@ def start(args, controller, loops=1):
         os.environ,
         PYTHONUNBUFFERED='1',
         TB3_LOOPS=str(loops),
-        TB3_MUJOCO_VIEWER='1' if args.mujoco_viewer else '0',
         TB3_GODOT_DISPLAY='headless' if args.headless else 'x11',
     )
     if controller == 'drive':
@@ -59,7 +58,7 @@ def wait(process):
 
 
 def clear_logs():
-    for name in ('conductor', 'mujoco', 'godot', 'route', 'drive'):
+    for name in ('conductor', 'godot', 'route', 'drive'):
         for suffix in ('out', 'err'):
             (LOG / f'{name}.{suffix}').unlink(missing_ok=True)
 
@@ -75,17 +74,17 @@ def find(name, pattern):
 
 def simulated_time():
     """Return the time of the last log of the simulator, in seconds."""
-    steps = find('mujoco', r'step=(\d+) ')  # Of 1 ms
+    steps = find('godot', r'step=(\d+) ')  # Of 1 ms
     return steps[-1][0] / 1000 if steps else 0.0
 
 
 def mujoco_positions():
-    return find('mujoco', rf'pos=\({NUMBER}, {NUMBER}, ')
+    return find('godot', rf'pos=\({NUMBER}, {NUMBER}, ')
 
 
 def check_godot():
     """Compare the last positions, and look for errors of Godot."""
-    mujoco = find('mujoco', rf'pos=\({NUMBER}, {NUMBER}, {NUMBER}\)')
+    mujoco = find('godot', rf'pos=\({NUMBER}, {NUMBER}, {NUMBER}\)')
     # Godot: x is right, y is up, z is back. ROS: x is forward, y is left, z is up.
     godot = find('godot', rf'TB3_GODOT_POSE position=\({NUMBER}, {NUMBER}, {NUMBER}\)')
     if mujoco and godot:
@@ -128,11 +127,6 @@ def main():
     )
     parser.add_argument('command', choices=['run', 'manual', 'check'])
     parser.add_argument('--headless', action='store_true', help='no window of Godot')
-    parser.add_argument(
-        '--mujoco-viewer',
-        action='store_true',
-        help='also show the window of MuJoCo. Without a GPU, it slows the simulation down',
-    )
     parser.add_argument('--loops', type=int, default=3, help='rounds of "run" (default: 3)')
     parser.add_argument('--manual', action='store_true', help='"check" the manual operation')
     args = parser.parse_args()

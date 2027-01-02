@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "tb3_mujoco_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+
+linux.debug.x86_64 = "res://addons/tb3_mujoco/libtb3_mujoco.so"
+linux.release.x86_64 = "res://addons/tb3_mujoco/libtb3_mujoco.so"

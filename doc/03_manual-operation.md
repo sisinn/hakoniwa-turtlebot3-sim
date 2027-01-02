@@ -15,8 +15,7 @@ flowchart LR
     key["キーボード"] --> joy["joy.py<br/>（端末2）"]
     joy -->|"スティックとボタンの状態"| drive
     subgraph launcher["demo.py manual（端末1）"]
-        drive["drive.py"] -->|"hako_cmd_game"| mujoco["MuJoCo"]
-        mujoco --> godot["Godot"]
+        drive["drive.py"] -->|"hako_cmd_game"| godot["Godot<br/>中でMuJoCoが動く"]
     end
 ```
 

@@ -2,8 +2,8 @@
 # Build everything in /hakoniwa_ws/src into /hakoniwa_ws/install. Run it again
 # after a change: only what changed is built. Logs are in /hakoniwa_ws/log.
 #   hako-build            all
-#   hako-build godot      only the Godot addon and assets
-#   hako-build sim        only Hakoniwa itself and the simulator
+#   hako-build godot      only the Godot addons, with MuJoCo and the robot, and assets
+#   hako-build sim        only Hakoniwa itself and the model of the robot
 set -euo pipefail
 ws=/hakoniwa_ws
 src=$ws/src
@@ -47,13 +47,6 @@ build_sim() {
   uv pip install --offline --python /opt/hakoniwa-venv --target "$install/python" \
     --no-deps --no-build-isolation --reinstall "$src/hakoniwa-pdu-python"
 
-  cmake_build mujoco-robots "$src/hakoniwa-mujoco-robots/src" \
-    -DMUJOCO_ROOT=/opt/mujoco \
-    -DHAKONIWA_INSTALL_PREFIX="$install" \
-    -DHAKONIWA_PDU_ENDPOINT_PREFIX="$install" \
-    -DCMAKE_PREFIX_PATH="$install"
-  install -D -t "$install/bin" "$build/mujoco-robots/main_for_sample/tb3/tb3_sim_burger"
-
   # The model refers to its meshes as ../source/turtlebot3_description/...
   local robot="$install/share/turtlebot3_burger"
   mkdir -p "$robot/source"
@@ -66,8 +59,13 @@ build_godot() {
   # Build against the same core and endpoint as the simulator, not against the
   # older ones that hakoniwa-godot records as submodules. The position
   # independent code is needed on Linux, where the link fails without it.
-  cmake_build godot "$godot" \
+  # $demo/native adds the addon with MuJoCo and the robot to those of hakoniwa-godot.
+  cmake_build tb3-godot "$demo/native" \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DHAKONIWA_GODOT_DIR="$godot" \
+    -DROBOTS_DIR="$src/hakoniwa-mujoco-robots" \
+    -DMUJOCO_ROOT=/opt/mujoco \
+    -DTB3_ADDON_DIR="$out/addons/tb3_mujoco" \
     -DHAKONIWA_GODOT_CORE_PRO_DIR="$src/hakoniwa-core-pro" \
     -DHAKONIWA_GODOT_PDU_ENDPOINT_DIR="$src/hakoniwa-pdu-endpoint" \
     -DHAKONIWA_GODOT_CODEC_PACKAGES="$packages" \

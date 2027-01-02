@@ -19,8 +19,7 @@
 flowchart LR
     conductor["conductor.py<br/>時刻を進める"]
     subgraph hako["箱庭のアセット：時刻の差は、標準で20msまで"]
-        control["route.py（自動走行）<br/>drive.py（手動）"] -->|"PDU：hako_cmd_game"| mujoco["MuJoCo"]
-        mujoco -->|"PDU：位置"| godot["Godot"]
+        control["route.py（自動走行）<br/>drive.py（手動）"] -->|"PDU：hako_cmd_game"| godot["Godot<br/>中でMuJoCoが動く"]
     end
     conductor --> hako
     joy["joy.py"] -->|"実際の時間"| control
@@ -45,7 +44,7 @@ flowchart LR
 | 項目 | 標準 | 内容 |
 |---|---|---|
 | `max_delay_ms` | 20 | 許す時刻の差。小さいほど、指令やセンサーの値のずれが減る |
-| `step_ms` | 20 | 制御とGodotの刻み。MuJoCoは、いつも1ms |
+| `step_ms` | 20 | 制御とGodotの刻み。MuJoCoはGodotの中で、1msずつ、この時間の分だけ計算する |
 
 - **`1 <= step_ms <= max_delay_ms` にする。** 刻みの方が大きいと、互いに待ち合って止まる。この範囲でない値は、起動時にエラーになる。
 - 差を20msより小さくするときは、`step_ms` も同じ値以下にする。最小は、どちらも1msである。
@@ -66,7 +65,7 @@ flowchart LR
 
 ## 5. 確認した結果
 
-低速は、MuJoCoのプロセスを周期的に止めて再現した。
+MuJoCoをGodotの中に組み込む前の結果である。組み込んだ後の結果は [08](08_mujoco-in-godot.md) にある。低速は、MuJoCoのプロセスを周期的に止めて再現した。
 
 | 項目 | 結果 |
 |---|---|

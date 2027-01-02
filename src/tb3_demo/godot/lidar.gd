@@ -5,10 +5,10 @@ extends Node3D
 ##
 ## It turns clockwise like the real one, and needs the whole period for one round.
 ## Each ray starts from where the robot is at the time of that ray, so a scan is
-## distorted when the robot moves. The times and the poses come from odom, with the
-## time of MuJoCo, and are interpolated between two messages. The steps of Hakoniwa
-## only decide when this is calculated. When the robot brakes hard, it tilts
-## forward, and the LiDAR sees the ground.
+## distorted when the robot moves. The times and the poses come from robot.gd, for
+## every step of MuJoCo, and are interpolated between two of them. The steps of
+## Hakoniwa only decide when this is calculated. When the robot brakes hard, it
+## tilts forward, and the LiDAR sees the ground.
 ##
 ## Like the driver, _send reverses the order, to have the angles counterclockwise.
 ## But time_increment stays positive, which is the wrong sign for ROS: range i was
@@ -17,17 +17,16 @@ extends Node3D
 
 const World := preload("res://world.gd")
 const CONFIG := "../config/lidar.json"
-const ROBOT := "TB3"
-const ODOMETRY := "odom"
+const Robot := preload("res://robot.gd")
 
 @export var simulation: HakoniwaSimNode
-## Of the sensor, from base_footprint, the body of which odom gives the pose
+@export var robot: Robot
+## Of the sensor, from base_footprint, the body of which robot.gd gives the pose
 @export var mount := Vector3(-0.032, 0, 0.182)
 
-var _odometry = null
 var _scan = null
 
-# The last message of odom
+# The last pose of the robot
 var _time := -1  # ns
 var _pose: Transform3D
 
@@ -59,7 +58,7 @@ func _ready() -> void:
 		return
 	_configure(config)
 	simulation.simulation_ready.connect(_on_simulation_ready.bind(config["pdu_config"]["pdu_name"]))
-	simulation.simulation_step.connect(_on_simulation_step)
+	robot.moved.connect(_on_robot_moved)
 
 
 func _configure(config: Dictionary) -> void:
@@ -85,40 +84,28 @@ func _configure(config: Dictionary) -> void:
 
 func _on_simulation_ready(scan_name: String) -> void:
 	var endpoint = simulation.get_endpoint()
-	for pdu in [ODOMETRY, scan_name]:
-		if endpoint.create_pdu_lchannel(ROBOT, pdu) != 0:
-			push_error(endpoint.get_last_error_text())
-			return
-	_odometry = simulation.get_typed_endpoint(ROBOT, ODOMETRY)
-	_scan = simulation.get_typed_endpoint(ROBOT, scan_name)
-
-
-func _on_simulation_step(_simtime_usec: int, _world_time_usec: int) -> void:
-	if _odometry == null or _scan == null:
+	if endpoint.create_pdu_lchannel(Robot.ROBOT, scan_name) != 0:
+		push_error(endpoint.get_last_error_text())
 		return
-	var odometry: Dictionary = _odometry.recv_dict()
-	if odometry.is_empty():
-		return
-	var stamp: Dictionary = odometry["header"]["stamp"]
-	var time: int = int(stamp["sec"]) * 1_000_000_000 + int(stamp["nanosec"])
-	if time <= _time:
-		return
-	var p: Dictionary = odometry["pose"]["pose"]["position"]
-	var q: Dictionary = odometry["pose"]["pose"]["orientation"]
-	var turn := Quaternion(q["x"], q["y"], q["z"], q["w"]).normalized()
-	var pose := Transform3D(turn, Vector3(p["x"], p["y"], p["z"]))
-	if _time < 0:
-		_start = time
-	else:
-		_measure_until(time, pose)
-	_time = time
-	_pose = pose
-	if not _finished.is_empty() and time >= _stamp:
-		_send()
-		_finished.clear()
+	_scan = simulation.get_typed_endpoint(Robot.ROBOT, scan_name)
 
 
-## Measures the rays from the last message of odom to this one.
+func _on_robot_moved(times: PackedInt64Array, poses: Array[Transform3D]) -> void:
+	if _scan == null:
+		return
+	for i in times.size():
+		if _time < 0:
+			_start = times[i]
+		else:
+			_measure_until(times[i], poses[i])
+		_time = times[i]
+		_pose = poses[i]
+		if not _finished.is_empty() and _time >= _stamp:
+			_send()
+			_finished.clear()
+
+
+## Measures the rays from the last pose to this one.
 func _measure_until(time: int, pose: Transform3D) -> void:
 	while true:
 		@warning_ignore("integer_division")
