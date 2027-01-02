@@ -27,11 +27,17 @@ NUMBER = r'(-?[\d.]+(?:e-?\d+)?)'
 MIN_DISTANCE = 0.05  # m, between the start and the farthest position
 MAX_ERROR = 0.01  # m, between MuJoCo and the screen after the stop
 MAX_TIME_ERROR = 0.6  # s, besides max_delay_ms. The simulator logs every 0.5 s.
+# Hakoniwa's programs sleep this long between two looks at the time. Without it, each of
+# them keeps one core busy while it waits. With shorter steps than MIN_SLEEP_STEP, the
+# sleep would make the simulation slower than real time, so they do not sleep.
+IDLE_SLEEP_USEC = 200
+MIN_SLEEP_STEP = 5  # ms
+IDLE_SLEEP_NAMES = ('HAKO_CONDUCTOR_IDLE_SLEEP_USEC', 'HAKO_ASSET_IDLE_SLEEP_USEC')
 
 
 def start(args, controller, loops=1):
     """Start the launcher with one of the two controllers, route or drive."""
-    timing.load()  # Ends here if the settings cannot work
+    step_ms = timing.load()[1]  # Ends here if the settings cannot work
     launch = json.loads(LAUNCH.read_text())
     others = {'route', 'drive'} - {controller}
     launch['assets'] = [a for a in launch['assets'] if a['name'] not in others]
@@ -43,6 +49,8 @@ def start(args, controller, loops=1):
         TB3_LOOPS=str(loops),
         TB3_GODOT_DISPLAY='headless' if args.headless else 'x11',
     )
+    for name in IDLE_SLEEP_NAMES:  # A value set by the user wins
+        env.setdefault(name, str(IDLE_SLEEP_USEC if step_ms >= MIN_SLEEP_STEP else 0))
     if controller == 'drive':
         env.update(simulator_env())
     command = [sys.executable, '-m', 'hakoniwa_pdu.apps.launcher.hako_launcher', str(path)]
