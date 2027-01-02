@@ -124,7 +124,7 @@ docker compose exec dev hako-env demo.py check --manual --headless
 | 変えるもの | 場所 | その後にすること |
 |---|---|---|
 | 障害物の配置 | `src/tb3_demo/config/world.xml`（MuJoCoとGodotの両方が読む） | なし |
-| LiDARの性能 | `src/tb3_demo/config/lidar.json`（[doc/07](doc/07_sensors-in-godot.md)） | なし |
+| LiDARの性能、光線の数、時刻の遅れ | `src/tb3_demo/config/lidar.json`（[doc/07](doc/07_sensors-in-godot.md)） | なし |
 | カメラの距離などのGodotの画面 | `src/tb3_demo/godot/` | なし |
 | ロボットの部品とセンサーの選択 | `src/tb3_demo/config/burger.json` | なし |
 | 起動するプログラム | `src/tb3_demo/launch/demo.json` | なし |
@@ -157,7 +157,7 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 
 ## 公式のOSSへの提案
 
-開発の中で見つけた、公式のリポジトリで直すとよい点をまとめる。まだ、どれも提案していない。`hakoniwa.repos` の版（2027年1月2日の時点で、どちらのリポジトリも最新）で確かめた。
+開発の中で見つけた、公式のリポジトリで直すとよい点をまとめる。まだ、どれも提案していない。`hakoniwa.repos` の版（2027年1月2日の時点で、どちらのリポジトリも最新）で確かめた。`coin_d4_driver` は箱庭の一部ではなく、実機のLiDARのドライバである。
 
 ### hakoniwa-mujoco-robots
 
@@ -183,8 +183,17 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 | 13 | 一部のメッセージだけをビルドしても、`codec_manifest.json` は全部を並べていて、読み込みに失敗する | ビルドしたものだけを書いたファイルを作る | `config/codec_manifest.json` に差し替え |
 | 14 | `message_addon_tool.sh` が、依存するメッセージを含めない。`sensor_msgs` だけを選ぶと `std_msgs` などがなく、`LaserScan.gd` を読み込めない | 依存するものも自動で含める | 型付きの関数を使わず、`send_dict()` と `recv_dict()` を使う |
 
+### coin_d4_driver（実機のLiDAR、LDS-03のROS 2ドライバ）
+
+| | 問題 | 提案 | 今の対処 |
+|---|---|---|---|
+| 15 | `LaserScan` の `time_increment` の符号が、測った順と合わない。LDS-03は時計回りに測るが、ドライバは順を逆にして反時計回りに並べるので、配列の先頭が最後に測った光線になる。`stamp` も1周の終わりなのに、正の値を入れている（`src/coin_d4_base_handler.cpp` の `parse_lidar_serial_data()`） | `time_increment` を負にする。または、測った順に並べて `angle_increment` を負にし、`stamp` を1周の始まりにする | 実機に合わせ、同じ形で出している（[doc/07](doc/07_sensors-in-godot.md)） |
+| 16 | 角度が1本分（約0.9度）小さい。1周の最初の光線（0度）を捨てるのに、次の光線の角度を0度とする。`angle_max` も2πで固定され、本数と合わない（同じ関数） | 捨てずに全部を出すか、`angle_min` を1本分大きくする。`angle_max` は、最後の光線の角度にする | 同上 |
+
+[ROSの定義](https://github.com/ros2/common_interfaces/blob/rolling/sensor_msgs/msg/LaserScan.msg)では、`stamp` は先頭の光線の時刻、`time_increment` は光線の間の時間で、動きながら測った点の位置を補間するのに使う。このため、定義どおりに歪みを直すプログラムに実機のデータを渡すと、動いている間のずれがかえって大きくなる。光線の時刻の誤りは、配列の最後で最大約0.2秒になる。歪みを直さないプログラムには、15は影響しない。以前のLDS-02の[ld08_driver](https://github.com/ROBOTIS-GIT/ld08_driver)にも、15と同じ問題がある。
+
 - 1、2、3、11は、[patches/hakoniwa-mujoco-robots.patch](patches/hakoniwa-mujoco-robots.patch) をそのまま提案の土台にできる（2は、IMUを除く）。ほかは、まだ修正のコードがない。
-- 1、3、5、7、10、11、12、14は、動かして確かめた。2、4、6、8、9、13は、ソースを読んで判断したので、提案する前に再現を確かめる。
+- 1、3、5、7、10、11、12、14は、動かして確かめた。2、4、6、8、9、13は、ソースを読んで判断したので、提案する前に再現を確かめる。15と16は、ドライバ（`d052e68`、2026年12月18日）の本物のノードに、模擬したLDS-03のパケットを流して確かめた。実機では、まだ確かめていない。その場で旋回させて壁のずれを見ると15を、正面に置いた細い物の角度を見ると16を確かめられる。16は、1周の最初の光線が0度という前提による。
 - 既存のプロジェクトに新しい拡張を加えると、`godot --import` が終了時に落ちることがある（4.6.3で4回中3回）。箱庭ではなく、Godot本体かgodot-cppの問題の可能性がある。`hako-build` で避けている。
 
 ## ライセンス
