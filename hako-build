@@ -62,7 +62,7 @@ build_sim() {
 }
 
 build_godot() {
-  local godot="$src/hakoniwa-godot" out="$install/godot" packages='geometry_msgs;sensor_msgs'
+  local godot="$src/hakoniwa-godot" out="$install/godot" packages='geometry_msgs;nav_msgs;sensor_msgs'
   # Build against the same core and endpoint as the simulator, not against the
   # older ones that hakoniwa-godot records as submodules. The position
   # independent code is needed on Linux, where the link fails without it.
@@ -90,6 +90,10 @@ build_godot() {
   for name in addons assets config; do
     ln -sfn "$out/$name" "$demo/godot/$name"
   done
+  # Godot may crash when it finds a new extension during the import, so name all
+  mkdir -p "$demo/godot/.godot"
+  (cd "$demo/godot" && find -L addons -name '*.gdextension' | sort | sed 's|^|res://|') \
+    >"$demo/godot/.godot/extension_list.cfg"
   # Without a first import, the project cannot load the addon and the models
   godot --headless --path "$demo/godot" --import
 }

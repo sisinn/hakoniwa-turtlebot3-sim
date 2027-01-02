@@ -1,7 +1,7 @@
 #!/bin/sh
-# Create the workspace next to this repository and fetch what hakoniwa.repos
-# lists. Needs uv. HAKONIWA_WS, from the environment or .env, puts it somewhere
-# else.
+# Create the workspace next to this repository, fetch what hakoniwa.repos lists,
+# and apply patches/. Needs uv. HAKONIWA_WS, from the environment or .env, puts
+# it somewhere else.
 set -eu
 cd "$(dirname "$(readlink -f "$0")")"
 if ! command -v uvx >/dev/null; then
@@ -17,6 +17,19 @@ ws="${HAKONIWA_WS:-../hakoniwa_ws}"
 mkdir -p "$ws/src/demo/tb3_demo"
 # Repositories that are there already stay as they are
 uvx --from vcs2l vcs import --skip-existing --input hakoniwa.repos "$ws/src"
+
+# Our changes to the repositories, one file for each: patches/<repository>.patch
+for patch in patches/*.patch; do
+  repo="$ws/src/$(basename "$patch" .patch)"
+  if git -C "$repo" apply --reverse --check "$PWD/$patch" 2>/dev/null; then
+    continue  # It is there already
+  fi
+  if ! git -C "$repo" apply "$PWD/$patch"; then
+    echo "cannot apply $patch to $repo: is it another version, or does it have an older patch?" >&2
+    exit 1
+  fi
+  echo "applied $patch"
+done
 
 # Only the submodules that the build needs. The others are older copies of the
 # repositories above. A submodule that is there already stays as it is.
