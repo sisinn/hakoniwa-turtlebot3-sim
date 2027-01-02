@@ -2,8 +2,8 @@
   "name": "tb3_demo_burger",
   "description": "TurtleBot3 Burger in the world of world.xml.",
   "model": "world.xml",
-  "pdu_def": "../../../hakoniwa-mujoco-robots/config/tb3-pdudef-compact.json",
-  "endpoint": "../../../hakoniwa-mujoco-robots/config/endpoint/tb3_sim_endpoint.json",
+  "pdu_def": "pdu/pdudef.json",
+  "endpoint": "pdu/mujoco_endpoint.json",
   "components": [
     {
       "id": "left_wheel_actuator",
@@ -25,31 +25,17 @@
       "pdu_robot": "TB3"
     },
     {
-      "id": "lidar",
-      "kind": "sensor",
-      "type": "lidar_2d",
-      "config": "lidar.json",
-      "pdu_robot": "TB3"
-    },
-    {
       "id": "imu",
       "kind": "sensor",
       "type": "imu",
-      "config": "../../../hakoniwa-mujoco-robots/config/sensors/imu/tb3-imu.json",
+      "config": "imu.json",
       "pdu_robot": "TB3"
     },
     {
       "id": "odometry",
       "kind": "state_output",
       "type": "odometry",
-      "config": "../../../hakoniwa-mujoco-robots/config/sensors/odometry/tb3-ground-truth-odom.json",
-      "pdu_robot": "TB3"
-    },
-    {
-      "id": "tf",
-      "kind": "state_output",
-      "type": "tf",
-      "config": "../../../hakoniwa-mujoco-robots/config/sensors/tf/tb3-basic-tf.json",
+      "config": "odometry.json",
       "pdu_robot": "TB3"
     }
   ]

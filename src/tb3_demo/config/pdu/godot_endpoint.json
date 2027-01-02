@@ -1,0 +1,6 @@
+{
+  "name": "tb3_godot_endpoint",
+  "pdu_def_path": "pdudef.json",
+  "cache": "buffer.json",
+  "comm": "godot_comm.json"
+}
