@@ -1,4 +1,5 @@
 {
   "max_delay_ms": 20,
-  "step_ms": 20
+  "step_ms": 20,
+  "speed": 1.0
 }

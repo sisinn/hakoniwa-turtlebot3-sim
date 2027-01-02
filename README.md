@@ -125,7 +125,7 @@ docker compose exec dev hako-env demo.py check --manual --headless
 | ロボットの部品とセンサーの選択 | `src/tb3_demo/config/burger.json` | なし |
 | MuJoCoをGodotに組み込む部分 | `src/tb3_demo/native/`（[doc/08](doc/08_mujoco-in-godot.md)） | `hako-build` |
 | 起動するプログラム | `src/tb3_demo/launch/demo.json` | なし |
-| プログラムの間で許す時刻の差と、制御とGodotの刻み | `src/tb3_demo/config/time.json`（[doc/06](doc/06_time-sync.md)） | なし |
+| シミュレーションの速さ（等倍以下）、プログラムの間で許す時刻の差、制御とGodotの刻み | `src/tb3_demo/config/time.json`（[doc/06](doc/06_time-sync.md)） | なし |
 | 手動の速度とボタン | `src/tb3_demo/config/teleop.json` | なし |
 | 箱庭の部品 | `hakoniwa_ws/src/` | `hako-build`（変えた部分だけビルドされる） |
 | オドメトリの頻度 | `src/tb3_demo/config/odometry.json` | なし |

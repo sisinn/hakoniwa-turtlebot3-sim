@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 
+# VS Code
+.vscode/
+*.code-workspace
+.history/
+
 # Made by hako-build and Godot
 /src/tb3_demo/godot/.godot/
 /src/tb3_demo/godot/addons
