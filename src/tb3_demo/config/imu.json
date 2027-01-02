@@ -49,7 +49,7 @@
   },
   "pdu_config": {
     "pdu_name": "imu",
-    "update_rate_hz": 100.0,
+    "update_rate_hz": 200.0,
     "message_type": "sensor_msgs/Imu"
   }
 }
