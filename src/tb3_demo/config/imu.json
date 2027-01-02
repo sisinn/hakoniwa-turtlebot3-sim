@@ -7,24 +7,36 @@
     "noise": {
       "angular_velocity": {
         "x": {
-          "type": "none"
+          "type": "gaussian",
+          "mean": 0.0,
+          "stddev": 0.0002
         },
         "y": {
-          "type": "none"
+          "type": "gaussian",
+          "mean": 0.0,
+          "stddev": 0.0002
         },
         "z": {
-          "type": "none"
+          "type": "gaussian",
+          "mean": 0.0,
+          "stddev": 0.0002
         }
       },
       "linear_acceleration": {
         "x": {
-          "type": "none"
+          "type": "gaussian",
+          "mean": 0.0,
+          "stddev": 0.017
         },
         "y": {
-          "type": "none"
+          "type": "gaussian",
+          "mean": 0.0,
+          "stddev": 0.017
         },
         "z": {
-          "type": "none"
+          "type": "gaussian",
+          "mean": 0.0,
+          "stddev": 0.017
         }
       }
     }

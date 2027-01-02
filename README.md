@@ -143,7 +143,7 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 
 `setup.sh` は、すでにあるリポジトリの版を変えない。版を変えるときは、`hakoniwa_ws/src/` の該当するフォルダを、自分の変更がないことを確かめてから消し、`setup.sh` と `hako-build` を実行する。
 
-`setup.sh` は、`patches/` にある変更も当てる（`odom` の時刻とIMUの加速度の修正と、LiDARとTFを省けるようにする変更。[doc/07](doc/07_sensors-in-godot.md)）。版を変えて当てられなくなったときは、エラーで止まる。
+`setup.sh` は、`patches/` にある変更も当てる（`odom` の時刻と、IMUの加速度と誤差の修正と、LiDARとTFを省けるようにする変更。[doc/07](doc/07_sensors-in-godot.md)）。版を変えて当てられなくなったときは、エラーで止まる。
 
 ## 設計
 
@@ -173,17 +173,18 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 | 8 | LiDARが、車体が傾いても水平に測る | センサーの向きをそのまま使う | 同上 |
 | 9 | 許す時刻の差が、100msに固定されている（`hakoniwa_asset_lifecycle.hpp` の `conductor_cycle_usec`） | 環境変数か設定で変えられるようにする | `conductor.py` を別に起動 |
 | 10 | 自動走行（`python/tb3_route_demo.py`）が実際の時間で動き、シミュレーションが遅れるとコースがずれる | 箱庭のアセットにして、シミュレーションの時刻で動かす | `route.py` を作った |
+| 11 | 誤差の乱数が、どの軸でも同じになる。軸ごとに乱数を作るが、シードを与えていない（`src/sensors/noise/range_noise.cpp`）。IMUで測ると、加速度の3軸の誤差の相関が1.00だった | 軸ごとに、別のシードを与える | `patches/` で修正 |
 
 ### hakoniwa-godot
 
 | | 問題 | 提案 | 今の対処 |
 |---|---|---|---|
-| 11 | Linuxで、アドオンがリンクエラーになる | CMakeで、静的ライブラリにも `POSITION_INDEPENDENT_CODE` を付ける | `hako-build` で指定 |
-| 12 | 一部のメッセージだけをビルドしても、`codec_manifest.json` は全部を並べていて、読み込みに失敗する | ビルドしたものだけを書いたファイルを作る | `config/codec_manifest.json` に差し替え |
-| 13 | `message_addon_tool.sh` が、依存するメッセージを含めない。`sensor_msgs` だけを選ぶと `std_msgs` などがなく、`LaserScan.gd` を読み込めない | 依存するものも自動で含める | 型付きの関数を使わず、`send_dict()` と `recv_dict()` を使う |
+| 12 | Linuxで、アドオンがリンクエラーになる | CMakeで、静的ライブラリにも `POSITION_INDEPENDENT_CODE` を付ける | `hako-build` で指定 |
+| 13 | 一部のメッセージだけをビルドしても、`codec_manifest.json` は全部を並べていて、読み込みに失敗する | ビルドしたものだけを書いたファイルを作る | `config/codec_manifest.json` に差し替え |
+| 14 | `message_addon_tool.sh` が、依存するメッセージを含めない。`sensor_msgs` だけを選ぶと `std_msgs` などがなく、`LaserScan.gd` を読み込めない | 依存するものも自動で含める | 型付きの関数を使わず、`send_dict()` と `recv_dict()` を使う |
 
-- 1、2、3は、[patches/hakoniwa-mujoco-robots.patch](patches/hakoniwa-mujoco-robots.patch) をそのまま提案の土台にできる（2は、IMUを除く）。ほかは、まだ修正のコードがない。
-- 1、3、5、7、10、11、13は、動かして確かめた。2、4、6、8、9、12は、ソースを読んで判断したので、提案する前に再現を確かめる。
+- 1、2、3、11は、[patches/hakoniwa-mujoco-robots.patch](patches/hakoniwa-mujoco-robots.patch) をそのまま提案の土台にできる（2は、IMUを除く）。ほかは、まだ修正のコードがない。
+- 1、3、5、7、10、11、12、14は、動かして確かめた。2、4、6、8、9、13は、ソースを読んで判断したので、提案する前に再現を確かめる。
 - 既存のプロジェクトに新しい拡張を加えると、`godot --import` が終了時に落ちることがある（4.6.3で4回中3回）。箱庭ではなく、Godot本体かgodot-cppの問題の可能性がある。`hako-build` で避けている。
 
 ## ライセンス
