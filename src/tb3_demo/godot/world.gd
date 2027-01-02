@@ -5,6 +5,8 @@ extends Node3D
 
 const WORLD := "../config/world.xml"
 const TILE := 0.25  # m, as in world.xml
+## From the axes of ROS and MuJoCo to those of Godot, as to_godot()
+const AXES := Transform3D(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3.ZERO)
 
 
 ## ROS and MuJoCo: x is forward, y is left, z is up.
