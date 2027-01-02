@@ -1,7 +1,7 @@
 extends Node3D
 ## Sets the step of the simulation time and the messages to exchange, keeps the
-## simulation from running faster than the real time, and prints where the robot
-## is, for "demo.py check".
+## simulation from running faster than the speed in time.json, and prints where
+## the robot is, for "demo.py check".
 ##
 ## Hakoniwa pauses the scene while it waits for the time. In main.tscn, only the
 ## robot obeys: the camera and this script go on.
@@ -14,6 +14,7 @@ const ENDPOINT := "../config/pdu/godot_endpoint.json"
 var _last_position := Vector3.INF
 var _elapsed := 0.0
 var _next_step := 0.0  # s, the real time of the next step
+var _step_time := 0.0  # s, the real time that one step takes
 
 @onready var _robot: Node3D = $TurtleBot3/RosToGodot
 @onready var _simulation: HakoniwaSimNode = $TurtleBot3/HakoniwaSimNode
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_simulation.simulation_step.connect(_on_simulation_step)
 	_simulation.auto_sync_delta_time_with_physics = false
 	_simulation.delta_time_usec = int(config["step_ms"]) * 1000
+	_step_time = config["step_ms"] / 1000.0 / config.get("speed", 1.0)
 	# Each tick makes one step if it is time. With twice as many as needed in real
 	# time, it can catch up, and _physics_process slows it down. Nothing here moves
 	# by the physics of Godot.
@@ -40,7 +42,7 @@ func _ready() -> void:
 
 func _on_simulation_step(_simtime_usec: int, _world_time_usec: int) -> void:
 	var now := Time.get_ticks_usec() / 1e6
-	_next_step = maxf(_next_step, now - MAX_LATE) + _simulation.delta_time_usec / 1e6
+	_next_step = maxf(_next_step, now - MAX_LATE) + _step_time
 	_simulation.set_physics_process(now >= _next_step)
 
 
