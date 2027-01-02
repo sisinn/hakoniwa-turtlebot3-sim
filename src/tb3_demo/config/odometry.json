@@ -1,0 +1,19 @@
+{
+  "spec": {
+    "type": "odometry",
+    "name": "odom",
+    "frame_id": "odom",
+    "child_frame_id": "base_footprint",
+    "mode": "ground_truth"
+  },
+  "mjcf_binding": {
+    "config_style": "hakoniwa-sdf-like",
+    "runtime_source": "mjcf",
+    "source_body": "base_footprint"
+  },
+  "pdu_config": {
+    "pdu_name": "odom",
+    "update_rate_hz": 1000.0,
+    "message_type": "nav_msgs/Odometry"
+  }
+}

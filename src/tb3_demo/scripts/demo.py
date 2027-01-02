@@ -3,10 +3,10 @@
 
 run     drive in squares, then stop. Ctrl+C stops it earlier.
 manual  wait for joy.py in another terminal to drive. Ctrl+C stops it.
-check   drive once, and compare the robot and the obstacles in MuJoCo with
-        those in Godot. With --manual, drive with a simulated keyboard and
-        joypad, and check that the robot stops when it should. The exit code is
-        0 only if everything is right.
+check   drive once, and compare the robot in MuJoCo with the one in Godot. With
+        --manual, drive with a simulated keyboard and joypad, and check that the
+        robot stops when it should. The exit code is 0 only if everything is
+        right.
 """
 
 import argparse
@@ -18,7 +18,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from check_world import check_world
 import timing
 from teleop import simulator_env
 
@@ -101,7 +100,6 @@ def check_godot():
         errors = [line for line in text.splitlines() if 'ERROR' in line]
     except OSError as error:
         errors = [str(error)]
-    yield from check_world(LOG / 'godot.out')
     yield 'no errors in Godot', not errors, errors[0] if errors else ''
 
 

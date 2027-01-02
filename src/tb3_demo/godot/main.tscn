@@ -22,7 +22,7 @@ visible = false
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("3_world")
 
-[node name="Lidar" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("simulation")]
+[node name="Lidar" type="Node3D" parent="." node_paths=PackedStringArray("simulation")]
 script = ExtResource("4_lidar")
 simulation = NodePath("../TurtleBot3/HakoniwaSimNode")
 

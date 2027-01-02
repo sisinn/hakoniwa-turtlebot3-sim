@@ -2,11 +2,11 @@
 
 箱庭で、MuJoCoとGodotを使ってTurtleBot3を動かす
 
-物理計算はMuJoCo、3D表示はGodotが受け持ち、箱庭がデータの受け渡しと時刻の同期をする。
+物理計算はMuJoCo、3D表示とLiDARはGodotが受け持ち、箱庭がデータの受け渡しと時刻の同期をする。
 すべてDocker（Ubuntu 26.04）上で動かす。ROS 2は使わない。
 
 - 決まったコース（四角）の自動走行と、Joypadやキーボードでの手動の操作ができる
-- Nav2の例と同じワールド（`tb3_sandbox`、壁で囲まれた柱のある広場）を走り、LiDARの測った点をGodotに表示する
+- Nav2の例と同じワールド（`tb3_sandbox`、壁で囲まれた柱のある広場）を走り、LiDARの距離をGodotで測る
 - 画面もGPUもない環境でも、動くことを確認できる
 - 箱庭の部品はソースからビルドするので、直しながら試せる
 
@@ -66,11 +66,11 @@ docker compose exec dev hako-env demo.py run --mujoco-viewer
 docker compose down                       # 終わったら片付ける
 ```
 
-Godotの画面では、カメラがロボットを後ろから追う。ピンクの点は、LiDARが測った位置である。
+Godotの画面では、カメラがロボットを後ろから追う。
 
 自動走行と手動の操作は、箱庭の時刻に同期している。シミュレーションが実時間より遅いときは、全体がゆっくり動くだけで、コースは変わらない。
 
-`check` は、コースを1周して、ロボットと障害物の位置がMuJoCoとGodotで合っているかなどを判定する。すべて `OK` なら、終了コードは0になる。
+`check` は、コースを1周して、ロボットの位置がMuJoCoとGodotで合っているかなどを判定する。すべて `OK` なら、終了コードは0になる。
 
 - **GPUがないときは、`--mujoco-viewer` を付けない。** シミュレーションが実時間より遅くなる。
 - MuJoCoの画面は、はじめは広場の中央を映し、ロボットが見えない。ホイールで引き、中ボタンのドラッグで動かす。
@@ -124,13 +124,15 @@ docker compose exec dev hako-env demo.py check --manual --headless
 | 変えるもの | 場所 | その後にすること |
 |---|---|---|
 | 障害物の配置 | `src/tb3_demo/config/world.xml`（MuJoCoとGodotの両方が読む） | なし |
-| LiDARの性能 | `src/tb3_demo/config/lidar.json` | なし |
-| カメラの距離、点の大きさなどのGodotの画面 | `src/tb3_demo/godot/` | なし |
+| LiDARの性能 | `src/tb3_demo/config/lidar.json`（[doc/07](doc/07_sensors-in-godot.md)） | なし |
+| カメラの距離などのGodotの画面 | `src/tb3_demo/godot/` | なし |
 | ロボットの部品とセンサーの選択 | `src/tb3_demo/config/burger.json` | なし |
 | 起動するプログラム | `src/tb3_demo/launch/demo.json` | なし |
 | プログラムの間で許す時刻の差と、制御とGodotの刻み | `src/tb3_demo/config/time.json`（[doc/06](doc/06_time-sync.md)） | なし |
 | 手動の速度とボタン | `src/tb3_demo/config/teleop.json` | なし |
 | 箱庭の部品 | `hakoniwa_ws/src/` | `hako-build`（変えた部分だけビルドされる） |
+| オドメトリの頻度 | `src/tb3_demo/config/odometry.json` | なし |
+| IMUの頻度と誤差 | `src/tb3_demo/config/imu.json` | なし |
 | 箱庭の部品の版 | `hakoniwa.repos` | 下を参照 |
 
 Godotのエディタも、コンテナの中で使える。
@@ -141,14 +143,48 @@ docker compose exec dev godot --editor --path src/demo/tb3_demo/godot
 
 `setup.sh` は、すでにあるリポジトリの版を変えない。版を変えるときは、`hakoniwa_ws/src/` の該当するフォルダを、自分の変更がないことを確かめてから消し、`setup.sh` と `hako-build` を実行する。
 
+`setup.sh` は、`patches/` にある変更も当てる（`odom` の時刻とIMUの加速度の修正と、LiDARとTFを省けるようにする変更。[doc/07](doc/07_sensors-in-godot.md)）。版を変えて当てられなくなったときは、エラーで止まる。
+
 ## 設計
 
 - [doc/01_feasibility.md](doc/01_feasibility.md)：実現性の検討
 - [doc/02_environment.md](doc/02_environment.md)：Docker環境の設計と、確認した範囲
 - [doc/03_manual-operation.md](doc/03_manual-operation.md)：手動操作の構成と、確認した範囲
-- [doc/04_appearance.md](doc/04_appearance.md)：障害物、カメラ、LiDARの表示の構成と、確認した範囲
+- [doc/04_appearance.md](doc/04_appearance.md)：障害物とカメラの表示の構成と、確認した範囲
 - [doc/05_robot-and-world.md](doc/05_robot-and-world.md)：Nav2側との車体とワールドの違いと、揃えた手順
 - [doc/06_time-sync.md](doc/06_time-sync.md)：走行の制御を、箱庭の時刻に同期させる構成と、確認した範囲
+- [doc/07_sensors-in-godot.md](doc/07_sensors-in-godot.md)：LiDARをGodotで計測する構成と、ほかのセンサーの方針
+
+## 公式のOSSへの提案
+
+開発の中で見つけた、公式のリポジトリで直すとよい点をまとめる。まだ、どれも提案していない。`hakoniwa.repos` の版（2027年1月2日の時点で、どちらのリポジトリも最新）で確かめた。
+
+### hakoniwa-mujoco-robots
+
+| | 問題 | 提案 | 今の対処 |
+|---|---|---|---|
+| 1 | `odom`、`imu`、`joint_states`、`tf` に、箱庭全体の時刻が付く。MuJoCoより進んでいることがあり（このデモの設定では最大20ms）、位置と時刻が合わない（`src/main_for_sample/tb3/main.cpp` の `hako_asset_simulation_time()`） | MuJoCoの時刻を付ける。`mj_step()` のあとに読める位置は刻みの始まりのものなので、`data->time` から1刻み戻す | `patches/` で修正 |
+| 2 | `tf` を使わなくても、設定から外すと起動しない。LiDARとIMUも同じ | 設定にないセンサーは、作らずに起動する | LiDARと `tf` は `patches/` で修正 |
+| 3 | IMUの加速度に、重力と遠心力が入っていない。車体の座標で見た速度の差だけで計算している（`src/sensors/imu/imu_sensor.cpp`）。測ると、静止中は上下方向が0（正しくは約9.81m/s²）、曲がりながら進む間は左右方向がほぼ0（正しくは平均0.025m/s²）だった | ワールドの座標で見た速度の差から重力を引き、車体の向きに直す | `patches/` で修正 |
+| 4 | `laser_scan` に、時刻と座標系の名前が入らない（`include/hakoniwa/pdu/converter/sensor_msgs/laser_scan.hpp`） | ほかのセンサーと同じように、ヘッダーを入れる | LiDARをGodotに移した |
+| 5 | LiDARのデータの並びが、メッセージの角度と逆で、左右が反転する（`lds-02.json` の `AscendingOrderOfData: false`） | 逆順のときは、`angle_min` と `angle_increment` も逆にする | 同上 |
+| 6 | LiDARの `angle_max` が180度だが、最後の光線は179度で、本数と合わない | `angle_min + (本数 - 1) × angle_increment` にする | 同上 |
+| 7 | 何も当たらない方向にも誤差が加わり、7〜8m先に偽の点が出る | 最大距離の値には、誤差を加えない | 同上 |
+| 8 | LiDARが、車体が傾いても水平に測る | センサーの向きをそのまま使う | 同上 |
+| 9 | 許す時刻の差が、100msに固定されている（`hakoniwa_asset_lifecycle.hpp` の `conductor_cycle_usec`） | 環境変数か設定で変えられるようにする | `conductor.py` を別に起動 |
+| 10 | 自動走行（`python/tb3_route_demo.py`）が実際の時間で動き、シミュレーションが遅れるとコースがずれる | 箱庭のアセットにして、シミュレーションの時刻で動かす | `route.py` を作った |
+
+### hakoniwa-godot
+
+| | 問題 | 提案 | 今の対処 |
+|---|---|---|---|
+| 11 | Linuxで、アドオンがリンクエラーになる | CMakeで、静的ライブラリにも `POSITION_INDEPENDENT_CODE` を付ける | `hako-build` で指定 |
+| 12 | 一部のメッセージだけをビルドしても、`codec_manifest.json` は全部を並べていて、読み込みに失敗する | ビルドしたものだけを書いたファイルを作る | `config/codec_manifest.json` に差し替え |
+| 13 | `message_addon_tool.sh` が、依存するメッセージを含めない。`sensor_msgs` だけを選ぶと `std_msgs` などがなく、`LaserScan.gd` を読み込めない | 依存するものも自動で含める | 型付きの関数を使わず、`send_dict()` と `recv_dict()` を使う |
+
+- 1、2、3は、[patches/hakoniwa-mujoco-robots.patch](patches/hakoniwa-mujoco-robots.patch) をそのまま提案の土台にできる（2は、IMUを除く）。ほかは、まだ修正のコードがない。
+- 1、3、5、7、10、11、13は、動かして確かめた。2、4、6、8、9、12は、ソースを読んで判断したので、提案する前に再現を確かめる。
+- 既存のプロジェクトに新しい拡張を加えると、`godot --import` が終了時に落ちることがある（4.6.3で4回中3回）。箱庭ではなく、Godot本体かgodot-cppの問題の可能性がある。`hako-build` で避けている。
 
 ## ライセンス
 

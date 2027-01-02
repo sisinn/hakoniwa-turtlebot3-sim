@@ -1,0 +1,172 @@
+diff --git a/include/sensors/imu/imu_sensor.hpp b/include/sensors/imu/imu_sensor.hpp
+index f4bdde1..e7b20ce 100644
+--- a/include/sensors/imu/imu_sensor.hpp
++++ b/include/sensors/imu/imu_sensor.hpp
+@@ -63,7 +63,8 @@ namespace hako::robots::sensor
+         std::shared_ptr<hako::robots::physics::IRigidBody> source_body_;
+         ImuConfig config_ {};
+         common::UpdateScheduler scheduler_ {};
+-        hako::robots::types::BodyVelocity prev_body_velocity_ {};
++        hako::robots::types::Vector3 prev_velocity_ {};  // In the axes of the world
++        double prev_time_ {0.0};
+         bool has_prev_velocity_ {false};
+         noise::AxisNoisePipeline angular_velocity_noise_;
+         noise::AxisNoisePipeline linear_acceleration_noise_;
+diff --git a/src/main_for_sample/tb3/main.cpp b/src/main_for_sample/tb3/main.cpp
+index 5420d83..330ad5f 100644
+--- a/src/main_for_sample/tb3/main.cpp
++++ b/src/main_for_sample/tb3/main.cpp
+@@ -218,7 +218,9 @@ static int run_manual_timing_control(hakoniwa::pdu::Endpoint& endpoint)
+             // --- base_link_pos 送信（1ms周期） ---
+             (void)tb3_io.PublishBasePose(tb3.GetBasePosition(), tb3.GetBaseEuler());
+ 
+-            const double sim_time_sec = static_cast<double>(hako_asset_simulation_time()) / 1.0e6;
++            // The time of MuJoCo, not of Hakoniwa, which may be ahead. mj_step() leaves the
++            // poses and velocities of the start of the step, so go back by one step.
++            const double sim_time_sec = std::max(0.0, world->getData()->time - sim_timestep);
+             if (tb3.MaybeBuildImu(sim_timestep, sim_time_sec, imu_frame)) {
+                 (void)tb3_io.PublishImu(imu_frame);
+             }
+diff --git a/src/robots/tb3/tb3_hakoniwa_adapter.cpp b/src/robots/tb3/tb3_hakoniwa_adapter.cpp
+index ae4010a..a4347c2 100644
+--- a/src/robots/tb3/tb3_hakoniwa_adapter.cpp
++++ b/src/robots/tb3/tb3_hakoniwa_adapter.cpp
+@@ -63,11 +63,13 @@ bool Tb3HakoniwaAdapter::Initialize(std::string* error_message)
+     hakoniwa::pdu::PduKey joint_state_key;
+     hakoniwa::pdu::PduKey odom_key;
+     hakoniwa::pdu::PduKey tf_key;
+-    if (!ResolveManifestPduKey("lidar", runtime_.lidar_config, laser_scan_key, error_message) ||
++    if ((!runtime_.lidar_config.empty() &&
++         !ResolveManifestPduKey("lidar", runtime_.lidar_config, laser_scan_key, error_message)) ||
+         !ResolveManifestPduKey("imu", runtime_.imu_config, imu_key, error_message) ||
+         !ResolveManifestPduKey("wheel_joint_states", runtime_.joint_state_config, joint_state_key, error_message) ||
+         !ResolveManifestPduKey("odometry", runtime_.odom_config, odom_key, error_message) ||
+-        !ResolveManifestPduKey("tf", runtime_.tf_config, tf_key, error_message))
++        (!runtime_.tf_config.empty() &&
++         !ResolveManifestPduKey("tf", runtime_.tf_config, tf_key, error_message)))
+     {
+         return false;
+     }
+@@ -84,12 +86,14 @@ bool Tb3HakoniwaAdapter::Initialize(std::string* error_message)
+     base_pose_adapter_ = std::make_unique<hako::robots::pdu::adapter::geometry_msgs::TwistPosePduAdapter>(
+         endpoint_,
+         base_pose_key);
+-    base_scan_pose_adapter_ = std::make_unique<hako::robots::pdu::adapter::geometry_msgs::TwistPosePduAdapter>(
+-        endpoint_,
+-        base_scan_pose_key);
+-    laser_scan_adapter_ = std::make_unique<hako::robots::pdu::adapter::sensor_msgs::LaserScanPduAdapter>(
+-        endpoint_,
+-        laser_scan_key);
++    if (!runtime_.lidar_config.empty()) {
++        base_scan_pose_adapter_ = std::make_unique<hako::robots::pdu::adapter::geometry_msgs::TwistPosePduAdapter>(
++            endpoint_,
++            base_scan_pose_key);
++        laser_scan_adapter_ = std::make_unique<hako::robots::pdu::adapter::sensor_msgs::LaserScanPduAdapter>(
++            endpoint_,
++            laser_scan_key);
++    }
+     imu_adapter_ = std::make_unique<hako::robots::pdu::adapter::sensor_msgs::ImuPduAdapter>(
+         endpoint_,
+         imu_key);
+@@ -99,9 +103,11 @@ bool Tb3HakoniwaAdapter::Initialize(std::string* error_message)
+     odom_adapter_ = std::make_unique<hako::robots::pdu::adapter::nav_msgs::OdometryPduAdapter>(
+         endpoint_,
+         odom_key);
+-    tf_adapter_ = std::make_unique<hako::robots::pdu::adapter::tf2_msgs::TfPduAdapter>(
+-        endpoint_,
+-        tf_key);
++    if (!runtime_.tf_config.empty()) {
++        tf_adapter_ = std::make_unique<hako::robots::pdu::adapter::tf2_msgs::TfPduAdapter>(
++            endpoint_,
++            tf_key);
++    }
+ 
+     if (!SeedNeutralGamepadCommand()) {
+         std::cerr << "[WARN] Failed to seed neutral TB3 gamepad command PDU." << std::endl;
+diff --git a/src/robots/tb3/tb3_robot.cpp b/src/robots/tb3/tb3_robot.cpp
+index 4563a4a..155e895 100644
+--- a/src/robots/tb3/tb3_robot.cpp
++++ b/src/robots/tb3/tb3_robot.cpp
+@@ -36,7 +36,8 @@ Tb3Robot::~Tb3Robot() = default;
+ 
+ bool Tb3Robot::Initialize(std::string* error_message)
+ {
+-    if (!lidar_sensor_.LoadConfig(config_.lidar_config)) {
++    // The LiDAR and TF are optional: without the component in the manifest, there is none
++    if (!config_.lidar_config.empty() && !lidar_sensor_.LoadConfig(config_.lidar_config)) {
+         if (error_message != nullptr) {
+             *error_message = "failed to load LiDAR config: " + config_.lidar_config;
+         }
+@@ -54,7 +55,7 @@ bool Tb3Robot::Initialize(std::string* error_message)
+     if (!imu_sensor_.LoadConfig(config_.imu_config) ||
+         !joint_state_sensor_.LoadConfig(config_.joint_state_config) ||
+         !odom_sensor_.LoadConfig(config_.odom_config) ||
+-        !tf_sensor_.LoadConfig(config_.tf_config))
++        (!config_.tf_config.empty() && !tf_sensor_.LoadConfig(config_.tf_config)))
+     {
+         if (error_message != nullptr) {
+             *error_message = "failed to load TB3 sensor configs";
+@@ -188,7 +189,7 @@ bool Tb3Robot::MaybeBuildTf(
+     double sim_time_sec,
+     hako::robots::sensor::TfFrame& out)
+ {
+-    if (!tf_sensor_.ShouldUpdate(sim_timestep)) {
++    if (config_.tf_config.empty() || !tf_sensor_.ShouldUpdate(sim_timestep)) {
+         return false;
+     }
+     tf_sensor_.Build(out);
+@@ -202,7 +203,7 @@ bool Tb3Robot::MaybeBuildLaserScan(
+     double sim_timestep,
+     hako::robots::sensor::lidar::LaserScanFrame& out)
+ {
+-    if (!lidar_sensor_.ShouldUpdate(sim_timestep)) {
++    if (config_.lidar_config.empty() || !lidar_sensor_.ShouldUpdate(sim_timestep)) {
+         return false;
+     }
+     lidar_sensor_.Scan(out);
+diff --git a/src/sensors/imu/imu_sensor.cpp b/src/sensors/imu/imu_sensor.cpp
+index 75fa252..a2e8de6 100644
+--- a/src/sensors/imu/imu_sensor.cpp
++++ b/src/sensors/imu/imu_sensor.cpp
+@@ -157,17 +157,25 @@ void ImuSensor::Build(ImuFrame& out)
+     out.angular_velocity.y = ang_vel_noisy.y;
+     out.angular_velocity.z = ang_vel_noisy.z;
+ 
+-    const auto body_vel = source_body_->GetBodyVelocity();
+-    noise::AxisValue lin_acc_input {};
+-    const double dt = GetUpdatePeriodSec();
++    // What an accelerometer measures: the acceleration in the world less gravity, turned into
++    // the axes of the body. So it has +g upwards at rest, and the centripetal part in curves.
++    // It is the mean since the last output, without the jitter of the contacts.
++    mjtNum velocity[6] = {};
++    mj_objectVelocity(model, data, mjOBJ_XBODY, body_id, velocity, 0);
++    mjtNum force[3] = {-model->opt.gravity[0], -model->opt.gravity[1], -model->opt.gravity[2]};
++    const double dt = data->time - prev_time_;
+     if (has_prev_velocity_ && dt > 0.0) {
+-        lin_acc_input.x = (body_vel.x - prev_body_velocity_.x) / dt;
+-        lin_acc_input.y = (body_vel.y - prev_body_velocity_.y) / dt;
+-        lin_acc_input.z = (body_vel.z - prev_body_velocity_.z) / dt;
++        force[0] += (velocity[3] - prev_velocity_.x) / dt;
++        force[1] += (velocity[4] - prev_velocity_.y) / dt;
++        force[2] += (velocity[5] - prev_velocity_.z) / dt;
+     }
+-    prev_body_velocity_ = body_vel;
++    prev_velocity_ = {velocity[3], velocity[4], velocity[5]};
++    prev_time_ = data->time;
+     has_prev_velocity_ = true;
+ 
++    mjtNum local[3] = {};
++    mju_mulMatTVec3(local, &data->xmat[9 * body_id], force);
++    const noise::AxisValue lin_acc_input {local[0], local[1], local[2]};
+     const auto lin_acc_noisy = linear_acceleration_noise_.Apply(lin_acc_input);
+     out.linear_acceleration.x = lin_acc_noisy.x;
+     out.linear_acceleration.y = lin_acc_noisy.y;
+@@ -178,7 +186,7 @@ void ImuSensor::Reset()
+ {
+     scheduler_.Reset();
+     has_prev_velocity_ = false;
+-    prev_body_velocity_ = {};
++    prev_velocity_ = {};
+     angular_velocity_noise_.Reset();
+     linear_acceleration_noise_.Reset();
+ }

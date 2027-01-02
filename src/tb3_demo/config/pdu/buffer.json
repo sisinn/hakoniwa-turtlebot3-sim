@@ -1,0 +1,7 @@
+{
+  "type": "buffer",
+  "name": "latest_buffer",
+  "store": {
+    "mode": "latest"
+  }
+}

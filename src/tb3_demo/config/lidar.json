@@ -1,9 +1,8 @@
 {
-  "$schema": "../../../hakoniwa-mujoco-robots/config/sensors/schema/lidar-2d.schema.json",
   "spec": {
     "type": "lidar_2d",
     "name": "lds_02",
-    "frame_id": "laser",
+    "frame_id": "base_scan",
     "DetectionDistance": {
       "Min": 160,
       "Max": 8000
@@ -46,17 +45,9 @@
     "AngleRange": {
       "Min": -180.0,
       "Max": 180.0,
-      "AscendingOrderOfData": true,
       "Resolution": 1.0,
       "ScanFrequency": 5
     }
-  },
-  "mjcf_binding": {
-    "config_style": "hakoniwa-sdf-like",
-    "runtime_source": "mjcf",
-    "parent_body": "base_link",
-    "source_body": "base_scan",
-    "exclude_body": "base_footprint"
   },
   "pdu_config": {
     "pdu_name": "laser_scan",

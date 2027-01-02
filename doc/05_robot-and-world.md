@@ -61,7 +61,7 @@ Nav2側の起動ファイルが作るURDFと、箱庭のMuJoCoのモデルを、
 | LiDARの範囲 | 0.12〜20m | 0.16〜8m |
 | LiDARの誤差（標準偏差） | 1cm | 0.3m未満は1cm、6mまでは距離の3%、その先は5% |
 | LiDARの本数、回数 | 360本、毎秒5回 | 同じ |
-| オドメトリの回数 | 毎秒30回 | 毎秒50回 |
+| オドメトリの回数 | 毎秒30回 | 毎秒50回。その後、1000回にした（[07](07_sensors-in-godot.md)） |
 | IMUの回数、誤差 | 毎秒200回、あり | 毎秒100回、なし |
 
 箱庭側の速度と加速度の上限は、環境変数で変えられる（5章）。
@@ -124,11 +124,11 @@ docker compose exec dev hako-env demo.py check --manual --headless
 | 項目 | 内容 |
 |---|---|
 | Gazeboなしの起動 | `nav2_launch.py` は、必ずGazeboを起動する。Nav2側に、Gazeboを起動しない引数か、別の起動ファイルが要る。Gazeboが出していた `/clock` も、箱庭から出す |
-| TFの重なり | Nav2側の `robot_state_publisher` は、`base_scan` を `sensor_kit_base_link` の下に置く。箱庭の `tf` は、`base_link` の下に置く。両方を流すと、親が2つになる。箱庭からは `odom` → `base_footprint` だけを流す。位置は同じなので、残りはNav2側のものをそのまま使える |
+| TFの重なり | Nav2側の `robot_state_publisher` は、`base_scan` を `sensor_kit_base_link` の下に置く。箱庭の `tf` は、`base_link` の下に置くので、両方を流すと、親が2つになる。箱庭の `tf` は、その後なくした（[07](07_sensors-in-godot.md)）。中継で、`odom` から `odom` → `base_footprint` だけを作って流す。位置は同じなので、残りはNav2側のものをそのまま使える |
 | 速度と加速度の上限 | `HAKO_TB3_MAX_YAW_RATE=2.84`、`HAKO_TB3_MAX_LINEAR_ACCELERATION=1.0`、`HAKO_TB3_MAX_YAW_ACCELERATION=2.0` にすると、Gazeboと同じになる（2.84rad/sでの旋回は、試していない） |
 | 小さい指令 | 箱庭は標準で、上限の10%未満の指令を0にする。`HAKO_TB3_COMMAND_DEADZONE=0` にする |
 | 指令の形 | Nav2は速度（`TwistStamped`）を送り、箱庭はJoypadの倒し具合を受け取る。中継で、速度を上限で割る |
-| LiDARのデータ | 時刻と座標系の名前が入っていない。中継で、時刻と `base_scan` を入れる |
+| LiDARのデータ | 時刻と `base_scan` が入るようになった（[07](07_sensors-in-godot.md)）。中継で直す必要はない |
 | オドメトリの原点 | Gazeboは開始位置が原点になる。箱庭はワールドの座標をそのまま出すので、(-2.0, -0.5) から始まる。SLAMの地図の原点が変わり、`navigate.py --slam` の目的地とずれる可能性がある |
 | `navigate.py` の位置の確認 | Gazeboのコマンド（`gz model`）で実際の位置を調べている。箱庭から取る方法に変える |
 | LiDARの誤差 | 箱庭の方が大きい。位置の推定に影響するかは、走らせて確かめる |

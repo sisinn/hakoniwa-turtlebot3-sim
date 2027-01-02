@@ -13,7 +13,7 @@ from pathlib import Path
 import timing
 
 ROBOTS = Path('/hakoniwa_ws/src/hakoniwa-mujoco-robots')
-PDU_CONFIG = str(ROBOTS / 'config' / 'tb3-pdudef-compact.json')
+PDU_CONFIG = str(Path(__file__).resolve().parents[1] / 'config' / 'pdu' / 'pdudef.json')
 sys.path.insert(0, str(ROBOTS / 'python'))
 import tb3_route_demo as tb3  # noqa: E402
 

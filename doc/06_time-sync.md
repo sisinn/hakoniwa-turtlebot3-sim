@@ -20,7 +20,7 @@ flowchart LR
     conductor["conductor.py<br/>時刻を進める"]
     subgraph hako["箱庭のアセット：時刻の差は、標準で20msまで"]
         control["route.py（自動走行）<br/>drive.py（手動）"] -->|"PDU：hako_cmd_game"| mujoco["MuJoCo"]
-        mujoco -->|"PDU：位置、LiDAR"| godot["Godot"]
+        mujoco -->|"PDU：位置"| godot["Godot"]
     end
     conductor --> hako
     joy["joy.py"] -->|"実際の時間"| control
