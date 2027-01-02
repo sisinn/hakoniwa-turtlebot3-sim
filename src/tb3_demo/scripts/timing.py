@@ -1,7 +1,9 @@
-"""How closely the programs share the time of the simulation: config/time.json.
+"""How the time of the simulation moves on: config/time.json.
 
 max_delay_ms  how far the time may go ahead of the slowest program
 step_ms       the step of the control and of Godot. MuJoCo always takes 1 ms.
+speed         1.0 is real time, 0.5 is half of it. Only godot/main.gd uses it: the
+              other programs follow the time of the simulation.
 
 A program moves on when the time has reached the end of its next step. So with a
 step above max_delay_ms, all would wait forever.
@@ -21,4 +23,7 @@ def load():
     delay, step = config['max_delay_ms'], config['step_ms']
     if not all(type(value) is int for value in (delay, step)) or not 1 <= step <= delay:
         sys.exit(f'{CONFIG}: needs whole numbers with 1 <= step_ms <= max_delay_ms')
+    speed = config.get('speed', 1.0)
+    if type(speed) not in (int, float) or not 0 < speed <= 1:
+        sys.exit(f'{CONFIG}: needs 0 < speed <= 1')
     return delay, step
